@@ -1,11 +1,10 @@
 require "test_helper"
 
 class ServiceWorkerCacheTest < ActiveSupport::TestCase
-  test "service worker does not cache personalized finance html" do
+  test "service worker stores nothing and never answers uploads, page loads or downloads" do
     source = Rails.root.join("public/service-worker.js").read
 
-    assert_no_match(/APP_SHELL\s*=.*\/finance/, source)
-    assert_includes source, "/offline.html"
-    assert_includes source, "personal-finance-shell-v2"
+    assert_no_match(/addEventListener\("fetch"|respondWith|cache\.add/, source)
+    assert_includes source, "caches.delete"
   end
 end

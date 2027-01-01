@@ -1,28 +1,16 @@
 <%= form_with model: @account, scope: :account, url: @account.persisted? ? finance_account_path(@account) : finance_accounts_path do |form| %>
   <%= render "personal_finance/shared/errors", record: @account %>
-
+  <div class="form-group"><%= form.label :name, t("accounts.name") %><%= form.text_field :name, maxlength: 80, autocomplete: "off", placeholder: t("accounts.name_placeholder"), required: true %></div>
+  <div class="form-grid">
+    <div class="form-group"><%= form.label :kind, t("accounts.kind") %><%= form.select :kind, %w[bank card cash savings].map { |kind| [t("accounts.kinds.#{kind}"), kind] } %></div>
+    <div class="form-group"><%= form.label :currency, t("accounts.currency") %><%= form.select :currency, %w[TRY USD EUR GBP] | [@account.currency].compact_blank, {selected: @account.currency.presence || current_panel_user.currency}, data: {currency_source: true} %></div>
+  </div>
   <div class="form-group">
-    <%= form.label :name, t("accounts.name", default: "Hesap Adı") %>
-    <%= form.text_field :name, maxlength: 80, placeholder: t("accounts.name_placeholder", default: "Örn: Garanti Vadesiz, Nakit Cüzdan, Bonus Kart"), required: true %>
+    <%= form.label :opening_balance, t("accounts.opening_balance") %>
+    <%# No inputmode: the decimal keypad on iPhones has no minus sign, and card debt is entered as a negative. %>
+    <div class="with-unit"><%= form.number_field :opening_balance, value: amount_input_value(@account.opening_balance), step: 0.01, autocomplete: "off", required: true, "aria-describedby": "opening_balance_hint" %><span data-currency-label><%= @account.currency.presence || current_panel_user.currency %></span></div>
+    <p class="field-hint" id="opening_balance_hint"><%= t("accounts.opening_balance_hint") %></p>
   </div>
-
-  <div class="form-group">
-    <%= form.label :currency, t("accounts.currency", default: "Hesap Para Birimi") %>
-    <%= form.select :currency, %w[TRY USD EUR GBP], selected: @account.currency.presence || current_panel_user.currency %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :kind, t("accounts.kind", default: "Hesap Türü") %>
-    <%= form.select :kind, [[t("accounts.kinds.bank", default: "Banka Hesabı"), "bank"], [t("accounts.kinds.card", default: "Kredi Kartı"), "card"], [t("accounts.kinds.cash", default: "Nakit Cüzdan"), "cash"], [t("accounts.kinds.savings", default: "Birikim Hesabı"), "savings"]] %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :opening_balance, t("accounts.opening_balance", default: "Açılış Bakiyesi") %>
-    <%= form.number_field :opening_balance, step: 0.01, placeholder: "0.00", required: true %>
-  </div>
-
-  <div class="form-actions">
-    <%= form.submit @account.persisted? ? t("accounts.update", default: "Hesabı Güncelle") : t("accounts.save", default: "Hesabı Kaydet"), class: "button button-primary" %>
-    <%= link_to t("app.common.cancel", default: "İptal"), finance_accounts_path, class: "button button-secondary" %>
-  </div>
+  <% if @account.persisted? %><label class="check"><%= form.check_box :is_active %><span><%= t("accounts.in_use") %></span></label><% end %>
+  <div class="form-actions"><%= form.submit @account.persisted? ? t("app.common.save") : t("accounts.add"), class: "button button-primary" %><%= link_to t("app.common.cancel"), finance_accounts_path, class: "button button-ghost" %></div>
 <% end %>

@@ -14,6 +14,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to root_path
     follow_redirect!
+    assert_redirected_to finance_root_path
+    follow_redirect!
     assert_response :success
   end
 
@@ -58,6 +60,18 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     post session_path, params: {password: "incorrect-password"}, headers: {"REMOTE_ADDR" => "192.0.2.1"}
     assert_response :too_many_requests
     assert_equal SessionsController::LOGIN_ATTEMPT_WINDOW.to_i.to_s, response.headers["Retry-After"]
+    assert_select "h1", I18n.t("auth.throttled_title")
+  end
+
+  test "failed sign-in keeps the identifier and the page can still change language" do
+    post session_path, params: {identifier: "someone@example.test", password: "incorrect-password"}
+    assert_select "input[name='identifier'][value='someone@example.test']"
+    assert_select "[style]", 0
+
+    get change_locale_path(:en), headers: {"Referer" => "http://www.example.com/session"}
+    assert_redirected_to new_session_path
+    get change_locale_path(:tr), headers: {"Referer" => "http://www.example.com/password/new"}
+    assert_redirected_to "http://www.example.com/password/new"
   end
 
   test "logout invalidates the authenticated session" do

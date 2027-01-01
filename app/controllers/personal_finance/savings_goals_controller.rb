@@ -52,7 +52,7 @@ module PersonalFinance
     end
 
     def eligible_transfers
-      owned(Transaction).transfer.joins(:account).where(financial_accounts: {kind: "savings"}).where.not(id: GoalContribution.where.not(transaction_id: nil).select(:transaction_id)).order(occurred_on: :desc)
+      owned(Transaction).transfer.where("transfer_direction IS DISTINCT FROM 'outbound'").joins(:account).where(financial_accounts: {kind: "savings"}).where.not(id: GoalContribution.where.not(transaction_id: nil).select(:transaction_id)).order(occurred_on: :desc)
     end
   end
 end

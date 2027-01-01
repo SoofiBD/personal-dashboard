@@ -1,11 +1,5 @@
-<header class="page-header">
-  <div>
-    <p class="eyebrow"><%= t("recurring_rules.eyebrow", default: "OTOMATİK İŞLEMLER") %></p>
-    <h1><%= t("recurring_rules.edit_title", default: "Tekrarlayan Planı Düzenle") %></h1>
-    <p class="page-subtitle"><%= t("recurring_rules.edit_subtitle", default: "Gelecekteki işlemlerin sıklığını veya bitiş koşulunu değiştirin.") %></p>
-  </div>
-</header>
-
-<section class="panel form-panel">
-  <%= render "form" %>
-</section>
+<header class="page-header"><div><h1><%= t("recurring_rules.edit_title") %></h1><p class="page-subtitle"><%= t("recurring_rules.edit_hint") %></p></div></header>
+<section class="form-panel"><%= render "form" %></section>
+<% unless @recurring_rule.stopped? %>
+  <%= button_to t("recurring_rules.stop"), finance_recurring_rule_path(@recurring_rule), method: :delete, class: "button button-danger", data: {confirm: t("recurring_rules.confirm_stop")} %>
+<% end %>

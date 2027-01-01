@@ -3,6 +3,7 @@
     const dialog = document.querySelector('[data-image-crop-dialog]');
     if (!dialog || dialog.dataset.ready) return;
     dialog.dataset.ready = 'true';
+    const text = JSON.parse(dialog.dataset.strings);
     const source = dialog.querySelector('[data-crop-source]');
     const stage = dialog.querySelector('[data-crop-stage]');
     const selection = dialog.querySelector('[data-crop-selection]');
@@ -43,7 +44,7 @@
       opener = button; url = button.dataset.assetUrl; loaded = false; start = null;
       source.removeAttribute('src');
       selection.hidden = true; preview.width = 1; preview.height = 1;
-      feedback.textContent = 'Görsel yükleniyor…';
+      feedback.textContent = text.loading;
       setBusy(false);
       dialog.showModal();
       source.src = `${url}?original=1`;
@@ -55,11 +56,11 @@
       fields.width.max = source.naturalWidth;
       fields.height.max = source.naturalHeight;
       setBounds({left: 0, top: 0, width: source.naturalWidth, height: source.naturalHeight});
-      setBusy(false); feedback.textContent = 'Kırpmak istediğiniz alanı seçin.';
+      setBusy(false); feedback.textContent = text.pick;
     });
-    source.addEventListener('error', () => { loaded = false; setBusy(false); feedback.textContent = 'Görsel yüklenemedi. Kapatıp tekrar deneyin.'; });
+    source.addEventListener('error', () => { loaded = false; setBusy(false); feedback.textContent = text.load_failed; });
     Object.values(fields).forEach(input => input.addEventListener('input', () => {
-      draw(); feedback.textContent = valid(bounds()) ? '' : 'Alan görsel sınırları içinde olmalı; genişlik ve yükseklik en az 1 piksel olmalı.';
+      draw(); feedback.textContent = valid(bounds()) ? '' : text.out_of_bounds;
     }));
     const point = (event) => {
       const rect = source.getBoundingClientRect();
@@ -82,18 +83,18 @@
     selectAll.addEventListener('click', () => setBounds({left: 0, top: 0, width: source.naturalWidth, height: source.naturalHeight}));
     const persist = async method => {
       if (busy || (method === 'PATCH' && !valid(bounds()))) return;
-      setBusy(true); feedback.textContent = 'Kaydediliyor…';
+      setBusy(true); feedback.textContent = text.saving;
       try {
         const response = await fetch(url, {method, headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''}, body: method === 'PATCH' ? JSON.stringify(bounds()) : undefined});
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Kaydedilemedi. Tekrar deneyin.');
-        document.querySelectorAll('.document-gallery img, [data-markdown-preview] img').forEach(img => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.saved) throw new Error(result.error || text.save_failed);
+        document.querySelectorAll('.document-gallery img, [data-md-editor] img').forEach(img => {
           if (new URL(img.src, location.href).pathname === url) img.src = `${url}?v=${Date.now()}`;
         });
-        document.querySelector('[data-workspace-feedback]').textContent = method === 'PATCH' ? 'Görsel kırpıldı. ZIP ve HTML çıktıları güncellendi.' : 'Orijinal görsel geri yüklendi.';
+        document.querySelector('[data-workspace-feedback]').textContent = method === 'PATCH' ? text.cropped : text.restored;
         dialog.close();
       } catch (error) {
-        feedback.textContent = error.message || 'Kaydedilemedi. Tekrar deneyin.';
+        feedback.textContent = error instanceof TypeError ? text.save_failed : error.message;
       } finally { setBusy(false); }
     };
     save.addEventListener('click', () => persist('PATCH'));
@@ -104,5 +105,4 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  document.addEventListener('turbo:load', init);
 })();

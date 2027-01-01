@@ -1,17 +1,19 @@
-<div class="auth-form">
-  <h1 class="auth-title"><%= t("backend.passwords.forgot_title", default: "Parolamı Unuttum") %></h1>
-  <p class="auth-subtitle"><%= t("backend.passwords.forgot_subtitle", default: "E-posta adresinizi girin, size parolayı sıfırlama bağlantısı gönderelim.") %></p>
-
-  <%= form_with url: password_path, method: :post, class: "auth-form-inner" do |form| %>
-    <div class="form-field">
-      <%= form.label :email, t("backend.passwords.email_label", default: "E-posta") %>
-      <%= form.email_field :email, required: true, autocomplete: "email", class: "form-input", placeholder: "ornek@domain.com" %>
-    </div>
-
-    <%= form.submit t("backend.passwords.send_reset", default: "Sıfırlama Bağlantısı Gönder"), class: "btn btn-primary btn-block" %>
+<%= render "sessions/brand" %>
+<section class="panel auth-card" aria-labelledby="auth-title">
+  <h1 id="auth-title"><%= t("backend.passwords.forgot_title") %></h1>
+  <% if PasswordMailer.configured? %>
+    <p><%= t("backend.passwords.forgot_subtitle") %></p>
+    <%= form_with url: password_path, class: "stack" do |form| %>
+      <div class="form-group">
+        <%= form.label :email, t("backend.passwords.email_label") %>
+        <%= form.email_field :email, required: true, autofocus: true, autocomplete: "email" %>
+      </div>
+      <%= form.submit t("backend.passwords.send_reset"), class: "button button-primary" %>
+    <% end %>
+    <p><%= link_to t("backend.passwords.use_recovery_code"), password_recovery_path, class: "text-link" %></p>
+  <% else %>
+    <p><%= t("backend.passwords.email_unavailable") %></p>
+    <%= link_to t("backend.passwords.use_recovery_code"), password_recovery_path, class: "button button-primary" %>
   <% end %>
-
-  <div class="auth-footer">
-    <%= link_to t("backend.passwords.back_to_login", default: "Girişe Dön"), new_session_path %>
-  </div>
-</div>
+  <p><%= link_to t("auth.back_to_login"), new_session_path, class: "text-link" %></p>
+</section>

@@ -1,0 +1,35 @@
+<%# locals: (actions:) %>
+<% if actions.any? %>
+  <h2><%= t("ai_assistant.actions.title") %></h2>
+  <% actions.each do |action| %>
+    <article class="approval-card">
+      <h3><%= action.summary %></h3>
+      <dl>
+        <% action.payload.except("id", "item_id").each do |key, value| %>
+          <div>
+            <dt><%= t(key, scope: "ai_assistant.actions.fields", default: key.humanize) %></dt>
+            <% if value.is_a?(Array) %>
+              <dd>
+                <ol>
+                  <% value.each do |entry| %>
+                    <li><%= entry.is_a?(Hash) ? entry.except("position").values.compact_blank.join(" · ") : entry %></li>
+                  <% end %>
+                </ol>
+              </dd>
+            <% else %>
+              <%# One line, because line breaks inside dd are shown. %>
+              <dd><%= %w[outcome status].include?(key) ? t(value, scope: "learning.#{key.pluralize}", default: value.to_s) : value %></dd>
+            <% end %>
+          </div>
+        <% end %>
+      </dl>
+      <div class="split">
+        <span class="field-hint"><%= t("ai_assistant.actions.valid_until", time: action.expires_at.strftime("%H:%M")) %></span>
+        <div class="cluster">
+          <%= button_to t("ai_assistant.actions.reject"), reject_ai_action_path(action), class: "button button-ghost" %>
+          <%= button_to t("ai_assistant.actions.approve"), approve_ai_action_path(action), class: "button" %>
+        </div>
+      </div>
+    </article>
+  <% end %>
+<% end %>

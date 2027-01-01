@@ -1,0 +1,23 @@
+<%# locals: (transaction:, show_date: false) -%>
+<%
+  category = transaction.category
+  fallback = transaction.transfer? ? t("transactions.kinds.transfer") : (category&.name || t("app.common.uncategorized"))
+%>
+<li class="list-row tx-row">
+  <span class="tx-icon is-<%= transaction.kind %>"><%= finance_svg_icon(transaction.kind) %></span>
+  <div class="list-main">
+    <%= link_to transaction.note.presence || fallback, edit_finance_transaction_path(transaction), class: "list-title row-link" %>
+    <div class="list-meta">
+      <% if show_date %><time datetime="<%= transaction.occurred_on.iso8601 %>"><%= l(transaction.occurred_on, format: "%-d %b") %></time><% end %>
+      <% if transaction.transfer? %>
+        <span><%= t("transactions.transfer_directions.#{transaction.transfer_direction || "unknown"}", account: transaction.account.name) %></span>
+      <% else %>
+        <% if transaction.note.present? %><span class="with-dot"><%= color_dot(category&.color) %><%= fallback %></span><% end %>
+        <span><%= transaction.account.name %></span>
+      <% end %>
+      <% if transaction.recurring_rule_id.present? %><span class="badge-pill"><%= finance_svg_icon("recurring", class: "icon-xs") %><%= t("transactions.recurrence.badge") %></span><% end %>
+      <% transaction.tags.sort_by { |tag| tag.name.downcase }.each do |tag| %><span class="badge-pill tx-tag"><%= tag.name %></span><% end %>
+    </div>
+  </div>
+  <strong class="num tx-amount <%= {"income" => "value-positive", "transfer" => "text-muted"}[transaction.kind] %>"><%= {"income" => "+", "expense" => "−"}[transaction.kind] %><%= account_currency transaction.amount, transaction.account %></strong>
+</li>

@@ -4,14 +4,15 @@ module PersonalFinance
     def index
       @accounts = owned(Account).order(:name).to_a
       @account_histories = Account.balance_histories(@accounts)
-      balances = @account_histories.transform_values { |history| history.last[:balance] }
       converter = CurrencyConverter.new(current_panel_user)
-      @converted_total = @accounts.sum { |account| converter.convert(balances[account], account.currency) || 0 }
-      @unconverted_accounts = @accounts.reject { |account| converter.convert(balances[account], account.currency) }
+      # Like every other total, closed accounts and accounts without a rate are left out.
+      active_histories = @account_histories.select { |account, _history| account.is_active? }
+      @unconverted_accounts = active_histories.keys.reject { |account| converter.convert(1, account.currency) }
       @net_worth_history = 6.times.map do |offset|
-        month = Date.current.beginning_of_month - (5 - offset).months
-        {month: month, balance: @account_histories.values.sum { |history| history.find { |point| point[:month] == month }[:balance] }}
+        points = active_histories.to_h { |account, history| [account, history[offset]] }
+        {month: Date.current.beginning_of_month - (5 - offset).months, balance: points.sum { |account, point| converter.convert(point[:balance], account.currency) || 0 }}
       end
+      @converted_total = @net_worth_history.last[:balance]
     end
 
     def new
@@ -32,8 +33,11 @@ module PersonalFinance
     end
 
     def destroy
-      @account.destroy!
-      redirect_to finance_accounts_path, notice: t("accounts.flash.deleted", default: "Account deleted.")
+      if @account.destroy
+        redirect_to finance_accounts_path, notice: t("accounts.flash.deleted", default: "Account deleted.")
+      else
+        redirect_to finance_accounts_path, alert: I18n.t("backend.personal_finance.accounts.in_use")
+      end
     end
 
     private

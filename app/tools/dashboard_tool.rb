@@ -7,12 +7,14 @@ class DashboardTool < AiTool
 
   def get_overview
     today = Date.current
-    today_expense = user.finance_transactions.expense.where(occurred_on: today).sum(:amount).to_f
-    today_income = user.finance_transactions.income.where(occurred_on: today).sum(:amount).to_f
+    today_expense = user.finance_transactions.expense.where(occurred_on: today).converted_sum.to_f.round(2)
+    today_income = user.finance_transactions.income.where(occurred_on: today).converted_sum.to_f.round(2)
 
     {
       finance: {
-        total_balance: user.financial_accounts.active.sum(&:current_balance).to_f,
+        currency: user.currency,
+        currencies_without_rate: PersonalFinance::Account.missing_rate_currencies(user),
+        total_balance: PersonalFinance::Account.total_balance(user).to_f.round(2),
         today_expense: today_expense,
         today_income: today_income,
         today_net: (today_income - today_expense).round(2)
@@ -29,10 +31,10 @@ class DashboardTool < AiTool
 
     transactions = user.finance_transactions
       .where(occurred_on: start_date..Date.current)
-      .includes(:category)
+      .includes(:category, :account)
       .order(occurred_on: :desc)
       .limit(10)
-      .map { |t| {type: "transaction", at: t.occurred_on.in_time_zone, amount: t.amount.to_f, kind: t.kind, category: t.category&.name, note: t.note} }
+      .map { |t| {type: "transaction", at: t.occurred_on.in_time_zone, amount: t.amount.to_f, currency: t.account.currency, kind: t.kind, category: t.category&.name, note: t.note} }
 
     attempts = user.learning_attempts
       .includes(:item)

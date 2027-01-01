@@ -10,8 +10,47 @@ class PersonalFinance::DataControllerTest < PersonalFinance::IntegrationTest
     get finance_data_path
 
     assert_response :success
-    assert_select "a[href='#{export_finance_data_path(format: :json)}']", text: "JSON Yedeğini İndir"
-    assert_select "a[href='#{export_finance_data_path(format: :csv)}']", text: "CSV Yedeğini İndir"
+    assert_select "a[href='#{export_finance_data_path(format: :json)}']", text: I18n.t("data_backup.download_json")
+    assert_select "a[href='#{export_finance_data_path(format: :csv)}']", text: I18n.t("data_backup.download_csv")
+  end
+
+  test "a downloaded backup restores deleted and edited records and keeps newer ones" do
+    deleted = PersonalFinance::Account.create!(user: @user, name: "Deleted later", kind: "bank", opening_balance: 100)
+    edited = PersonalFinance::Account.create!(user: @user, name: "Before", kind: "bank", opening_balance: 50)
+    get export_finance_data_path(format: :json)
+    backup = Rack::Test::UploadedFile.new(StringIO.new(response.body), "application/json", original_filename: "backup.json")
+
+    deleted.destroy!
+    edited.update!(name: "After")
+    newer = PersonalFinance::Account.create!(user: @user, name: "Newer", kind: "cash", opening_balance: 1)
+    post import_finance_data_path, params: {backup_file: backup}
+
+    assert_redirected_to finance_data_path
+    assert_equal I18n.t("data_backup.restored"), flash[:notice]
+    assert_equal ["Before", "Deleted later", "Newer"], PersonalFinance::Account.where(id: [deleted.id, edited.id, newer.id]).order(:name).pluck(:name)
+  end
+
+  test "restore asks for confirmation" do
+    get finance_data_path
+
+    assert_select "form[action='#{import_finance_data_path}'][data-confirm]"
+  end
+
+  test "files that are not a backup are refused without an error page" do
+    unknown_column = {metadata: {version: 2}, data: {accounts: [{id: SecureRandom.uuid, user_id: @user.id, name: "x", kind: "bank", nope: 1}]}}.to_json
+    ["[]", "1", "not json", "\xFF\xFE".b, "{}", unknown_column].each do |content|
+      upload = Rack::Test::UploadedFile.new(StringIO.new(content), "application/json", original_filename: "backup.json")
+      assert_no_difference("PersonalFinance::Account.count", content) do
+        post import_finance_data_path, params: {backup_file: upload}
+      end
+      assert_redirected_to finance_data_path, content
+      assert flash[:alert].present?
+    end
+
+    post import_finance_data_path, params: {backup_file: "text"}
+    assert_redirected_to finance_data_path
+    post import_finance_data_path
+    assert_redirected_to finance_data_path
   end
 
   test "exports the current users data as json" do

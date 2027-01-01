@@ -1,37 +1,48 @@
+<%
+  paused, rest = @recurring_rules.partition { |rule| rule.is_paused? && !rule.stopped? }
+  active, ended = rest.partition { |rule| rule.can_generate_on?(rule.next_occurrence_on) }
+  groups = {active: active.sort_by(&:next_occurrence_on), paused: paused, ended: ended}
+%>
 <header class="page-header">
-  <div>
-    <p class="eyebrow"><%= t("recurring_rules.eyebrow", default: "OTOMATİK İŞLEMLER") %></p>
-    <h1><%= t("recurring_rules.title", default: "Tekrarlayan İşlemler") %></h1>
-    <p class="page-subtitle"><%= t("recurring_rules.subtitle", default: "Düzenli gelir ve gider planlarınızı yönetin.") %></p>
-  </div>
-  <%= link_to new_finance_transaction_path, class: "button button-primary" do %>
-    <%= finance_svg_icon("plus", class: "icon-sm") %><span><%= t("recurring_rules.add", default: "Yeni Tekrarlayan İşlem") %></span>
-  <% end %>
+  <div><h1><%= t("recurring_rules.title") %></h1><p class="page-subtitle"><%= t("recurring_rules.subtitle") %></p></div>
+  <div class="page-actions"><%= link_to new_finance_transaction_path(recurring: 1), class: "button button-primary" do %><%= finance_svg_icon("plus", class: "icon-sm") %><%= t("recurring_rules.add") %><% end %></div>
 </header>
 
-<section class="panel recurring-rules-list">
-  <% if @recurring_rules.any? %>
-    <% @recurring_rules.each do |rule| %>
-      <article class="recurring-rule-row">
-        <div>
-          <div class="recurring-rule-title"><%= rule.category&.name || t("app.common.uncategorized", default: "Kategorisiz") %><span class="status-badge <%= rule.stopped? ? "is-stopped" : (rule.is_paused? ? "is-paused" : "is-active") %>"><%= rule.stopped? ? t("recurring_rules.stopped", default: "Durduruldu") : (rule.is_paused? ? t("recurring_rules.paused", default: "Duraklatıldı") : t("recurring_rules.active", default: "Aktif")) %></span></div>
-          <p><%= [rule.note.presence, rule.account.name, t("recurring_rules.intervals.#{rule.recurrence_interval}", default: rule.recurrence_interval.humanize)].compact.join(" · ") %></p>
-          <small><%= t("recurring_rules.next_on", date: l(rule.next_occurrence_on), default: "Sonraki işlem: #{l(rule.next_occurrence_on)}") unless rule.stopped? || rule.is_paused? || !rule.can_generate_on?(rule.next_occurrence_on) %></small>
-        </div>
-        <div class="recurring-rule-summary"><strong class="<%= rule.kind == "expense" ? "value-negative" : "value-positive" %>"><%= rule.kind == "expense" ? "−" : "+" %><%= dashboard_currency rule.amount %></strong><span><%= t("recurring_rules.generated_count", count: rule.generated_count, default: "%{count} işlem oluşturuldu") %></span></div>
-        <div class="recurring-rule-actions">
-          <%= link_to t("app.common.edit", default: "Düzenle"), edit_finance_recurring_rule_path(rule), class: "button button-secondary button-sm" %>
-          <% if rule.stopped? %>
-          <% elsif rule.is_paused? %>
-            <%= button_to t("recurring_rules.resume", default: "Devam Et"), resume_finance_recurring_rule_path(rule), method: :patch, class: "button button-primary button-sm" %>
+<% if @recurring_rules.empty? %>
+  <section class="panel"><div class="empty-state"><p><%= t("recurring_rules.empty_state") %></p><%= link_to t("recurring_rules.add"), new_finance_transaction_path(recurring: 1), class: "button button-secondary" %></div></section>
+<% end %>
+
+<% groups.each do |name, rules| %>
+  <% next if rules.empty? %>
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("recurring_rules.#{name}") %></h2></div>
+    <ul class="list">
+      <% rules.each do |rule| %>
+        <% title = rule.note.presence || rule.category&.name || t("app.common.uncategorized") %>
+        <li class="list-row tx-row">
+          <% if name == :active %>
+            <time class="date-tile" datetime="<%= rule.next_occurrence_on.iso8601 %>"><strong><%= rule.next_occurrence_on.day %></strong><%= l(rule.next_occurrence_on, format: "%b") %></time>
           <% else %>
-            <%= button_to t("recurring_rules.pause", default: "Duraklat"), pause_finance_recurring_rule_path(rule), method: :patch, class: "button button-secondary button-sm" %>
+            <span class="tx-icon is-<%= rule.kind %>"><%= finance_svg_icon(rule.kind) %></span>
           <% end %>
-          <%= button_to t("recurring_rules.stop", default: "Durdur"), finance_recurring_rule_path(rule), method: :delete, data: { confirm: t("recurring_rules.confirm_stop", default: "Bu planı durdurmak istiyor musunuz? Önceki işlemler korunur.") }, class: "button button-danger button-sm" %>
-        </div>
-      </article>
-    <% end %>
-  <% else %>
-    <div class="empty-state"><p><%= t("recurring_rules.empty_state", default: "Henüz tekrarlayan işlem planı yok.") %></p><%= link_to t("recurring_rules.add", default: "Yeni Tekrarlayan İşlem"), new_finance_transaction_path, class: "button button-secondary button-sm" %></div>
-  <% end %>
-</section>
+          <div class="list-main">
+            <% if name == :ended %><span class="list-title"><%= title %></span><% else %><%= link_to title, edit_finance_recurring_rule_path(rule), class: "list-title row-link" %><% end %>
+            <div class="list-meta">
+              <span><%= t("recurring_rules.intervals.#{rule.recurrence_interval}") %></span>
+              <% if name == :active %><span><%= days_until(rule.next_occurrence_on) %></span><% end %>
+              <% if rule.category && rule.note.present? %><span class="with-dot"><%= color_dot(rule.category.color) %><%= rule.category.name %></span><% end %>
+              <span><%= rule.account.name %></span>
+              <span><%= t("recurring_rules.generated_count", count: rule.generated_count) %></span>
+            </div>
+          </div>
+          <strong class="num tx-amount <%= "value-positive" if rule.income? %>"><%= rule.income? ? "+" : "−" %><%= account_currency rule.amount, rule.account %></strong>
+          <% if name == :active %>
+            <%= button_to t("recurring_rules.pause"), pause_finance_recurring_rule_path(rule), method: :patch, class: "button button-secondary button-sm", form_class: "row-action", "aria-label": "#{t("recurring_rules.pause")}: #{title}" %>
+          <% elsif name == :paused %>
+            <%= button_to t("recurring_rules.resume"), resume_finance_recurring_rule_path(rule), method: :patch, class: "button button-sm", form_class: "row-action", "aria-label": "#{t("recurring_rules.resume")}: #{title}", data: {confirm: (t("recurring_rules.confirm_resume") if rule.next_occurrence_on <= Date.current)} %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

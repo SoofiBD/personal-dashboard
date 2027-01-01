@@ -31,7 +31,7 @@ class DocumentTool < AiTool
     return {error: "Completed document not found"} unless document
     return {error: "No document change supplied"} if markdown_content.blank? && custom_notes.blank?
 
-    propose("documents.update_content", {id: document.id, markdown_content: markdown_content, custom_notes: custom_notes}.compact, "PDF içeriğini güncelle: #{document.source_filename}")
+    propose("documents.update_content", {id: document.id, markdown_content: markdown_content, custom_notes: custom_notes}.compact, I18n.t("ai_assistant.proposals.update_document", filename: document.source_filename))
   end
 
   def apply_update_content(payload)

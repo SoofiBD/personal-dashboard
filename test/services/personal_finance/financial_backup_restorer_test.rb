@@ -118,4 +118,77 @@ class PersonalFinance::FinancialBackupRestorerTest < ActiveSupport::TestCase
     assert_not PersonalFinance::Account.exists?(id: account_id)
     assert_empty rule.transactions
   end
+
+  test "restores into an account that already has the same categories, rates and budgets" do
+    source = backup_user
+    payload = backup_of(source)
+    target = User.create!(name: "Target", currency: "TRY", time_zone: "Europe/Istanbul")
+    food = target.finance_categories.create!(name: "Food", kind: "expense", color: "#000000")
+    target.finance_budget_periods.create!(starts_on: Date.new(2026, 9, 1), ends_on: Date.new(2026, 9, 30))
+    PersonalFinance::ExchangeRate.create!(user: target, base_currency: "USD", quote_currency: "TRY", rate: 30)
+    PersonalFinance::Tag.create!(user: target, name: "WORK")
+
+    2.times { PersonalFinance::FinancialBackupRestorer.new(target, payload).call }
+
+    assert_equal [food], target.finance_categories.to_a
+    assert_equal [40], PersonalFinance::ExchangeRate.where(user: target).pluck(:rate)
+    assert_equal [food.id], target.finance_budget_periods.sole.allocations.pluck(:category_id)
+    transaction = target.finance_transactions.sole
+    assert_equal [food, 1], [transaction.category, transaction.tags.count]
+  end
+
+  test "restores a paid-off debt over itself" do
+    user = User.create!(name: "Target", currency: "TRY", time_zone: "Europe/Istanbul")
+    debt = user.finance_debts.create!(name: "Loan", total_amount: 100, remaining_amount: 100, monthly_payment: 100, remaining_installments: 1)
+    debt.payments.create!(amount: 100, paid_on: Date.current)
+    payload = {"metadata" => {"version" => 2}, "data" => {"debts" => [debt.reload.as_json], "debt_payments" => debt.payments.map(&:as_json)}}
+
+    PersonalFinance::FinancialBackupRestorer.new(user, payload).call
+
+    assert_equal [0, 1], [debt.reload.remaining_amount, debt.payments.count]
+  end
+
+  test "reports malformed backups instead of failing" do
+    user = User.create!(name: "Target", currency: "TRY", time_zone: "Europe/Istanbul")
+    unknown = {"metadata" => {"version" => 2}, "data" => {"tags" => [{"id" => SecureRandom.uuid, "user_id" => SecureRandom.uuid, "name" => "A", "nope" => 1}]}}
+
+    [nil, [], "text", {"data" => [], "metadata" => {"version" => 2}}, {"data" => {}, "metadata" => "x"}, unknown].each do |payload|
+      assert_raises(PersonalFinance::FinancialBackupRestorer::InvalidBackup, payload.inspect) { PersonalFinance::FinancialBackupRestorer.new(user, payload).call }
+    end
+  end
+
+  test "explains a refused backup in the current language" do
+    error = I18n.with_locale(:tr) do
+      assert_raises(PersonalFinance::FinancialBackupRestorer::InvalidBackup) { PersonalFinance::FinancialBackupRestorer.new(nil, {"metadata" => {"version" => 9}, "data" => {}}).call }
+    end
+    assert_equal I18n.t("backend.personal_finance.backup.version", locale: :tr), error.message
+  end
+
+  private
+
+  def backup_user
+    User.create!(name: "Source", currency: "TRY", time_zone: "Europe/Istanbul").tap do |user|
+      category = user.finance_categories.create!(name: "Food", kind: "expense", color: "#2563EB")
+      account = user.financial_accounts.create!(name: "Cash", kind: "cash")
+      user.finance_budget_periods.create!(starts_on: Date.new(2026, 9, 1), ends_on: Date.new(2026, 9, 30)).allocations.create!(category: category, planned_amount: 100)
+      PersonalFinance::ExchangeRate.create!(user: user, base_currency: "USD", quote_currency: "TRY", rate: 40)
+      transaction = user.finance_transactions.create!(account: account, category: category, kind: "expense", amount: 5, occurred_on: Date.new(2026, 9, 2))
+      transaction.tags << PersonalFinance::Tag.create!(user: user, name: "Work")
+    end
+  end
+
+  # The source is removed because a backup is restored into another installation, where its ids are free.
+  def backup_of(user)
+    transactions = user.finance_transactions
+    budgets = user.finance_budget_periods
+    records = {
+      "accounts" => user.financial_accounts, "categories" => user.finance_categories, "tags" => PersonalFinance::Tag.where(user: user),
+      "exchange_rates" => PersonalFinance::ExchangeRate.where(user: user), "budget_periods" => budgets, "transactions" => transactions,
+      "budget_allocations" => PersonalFinance::BudgetAllocation.where(budget_period: budgets),
+      "transaction_tags" => PersonalFinance::TransactionTag.where(financial_transaction: transactions)
+    }
+    data = records.transform_values { |rows| rows.map(&:as_json) }
+    %w[transaction_tags budget_allocations transactions budget_periods exchange_rates tags categories accounts].each { |table| records[table].delete_all }
+    {"metadata" => {"version" => 2}, "data" => data}
+  end
 end

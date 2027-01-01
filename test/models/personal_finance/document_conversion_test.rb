@@ -42,4 +42,14 @@ class PersonalFinance::DocumentConversionTest < ActiveSupport::TestCase
     assert_includes PersonalFinance::DocumentConversion.older_than(90.days.ago), old
     assert_not_includes PersonalFinance::DocumentConversion.older_than(90.days.ago), recent
   end
+
+  test "says in the user's language that the PDF is too large" do
+    conversion = PersonalFinance::DocumentConversion.new(user: User.dashboard_owner, source_filename: "big.pdf", status: "processing")
+    conversion.source_pdf.attach(io: StringIO.new("%PDF-test"), filename: "big.pdf", content_type: "application/pdf")
+    conversion.source_pdf.blob.byte_size = PersonalFinance::DocumentConversion::MAX_SOURCE_PDF_BYTES + 1
+
+    {tr: "PDF dosyası en fazla 25 MB olabilir", en: "PDF file must be 25 MB or smaller"}.each do |locale, message|
+      I18n.with_locale(locale) { assert_includes conversion.tap(&:validate).errors.full_messages, message }
+    end
+  end
 end

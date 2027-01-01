@@ -10,7 +10,7 @@ module Learning
       @items = @all.select do |item|
         (params[:track].blank? || item.track == params[:track]) &&
           (params[:status].blank? || item.status == params[:status]) &&
-          (params[:q].blank? || item.display_title.downcase.include?(params[:q].to_s.downcase))
+          matches_query?(item.display_title)
       end
       @due = @all.select { |item| item.status != "completed" && item.review_on && item.review_on <= Date.current }.sort_by(&:review_on)
       @next = @due.first || @all.find { |item| item.status == "active" } || @all.find { |item| item.status == "planned" }
@@ -45,7 +45,7 @@ module Learning
     end
 
     def show
-      @attempt = @item.attempts.build
+      @attempt = new_attempt
       @history = @item.attempts.where.not(id: nil).order(created_at: :desc)
     end
 
@@ -53,7 +53,7 @@ module Learning
       if @item.update(item_params)
         redirect_to learning_item_path(@item), notice: t("learning.saved")
       else
-        @attempt = @item.attempts.build
+        @attempt = new_attempt
         @history = @item.attempts.where.not(id: nil).order(created_at: :desc)
         render :show, status: :unprocessable_entity
       end
@@ -63,12 +63,8 @@ module Learning
       @attempt = @item.attempts.build(params.require(:attempt).permit(:outcome, :minutes, :confidence, :reflection))
       @attempt.user = current_user
       if @attempt.valid?
-        @item.with_lock do
-          @attempt.save!
-          days = (@attempt.outcome == "solved") ? [1, 1, 2, 4, 7, 14][@attempt.confidence] : 1
-          @item.update!(confidence: @attempt.confidence, status: "review", review_on: Date.current + days)
-        end
-        redirect_to learning_item_path(@item), notice: t("learning.practice_saved")
+        Practice.record!(@attempt)
+        redirect_to learning_item_path(@item), notice: t("learning.practice_saved", date: l(@item.review_on))
       else
         @history = @item.attempts.where.not(id: nil).order(created_at: :desc)
         render :show, status: :unprocessable_entity
@@ -81,8 +77,8 @@ module Learning
     end
 
     def library
-      @questions = Catalog.questions.select { |q| params[:q].blank? || [q["title"], q["topic"], q["difficulty"]].join(" ").downcase.include?(params[:q].to_s.downcase) }
-      @resources = Catalog.resources.select { |r| params[:q].blank? || r["title"].downcase.include?(params[:q].to_s.downcase) }
+      @questions = Catalog.questions.select { |q| matches_query?([q["title"], q["topic"], q["difficulty"]].join(" ")) }
+      @resources = Catalog.resources.select { |r| matches_query?(r["title"]) }
       @added = current_user.learning_items.pluck(:source_key)
     end
 
@@ -101,15 +97,26 @@ module Learning
     def require_learning_write_access
       return if current_user.can_manage_workspace?
 
-      redirect_to learning_root_path, alert: "Bu işlem için düzenleme yetkiniz yok."
+      redirect_to learning_root_path, alert: t("learning.forbidden")
     end
 
     def set_item
       @item = current_user.learning_items.find(params[:id])
     end
 
+    def new_attempt
+      Attempt.new(item: @item, minutes: @item.estimated_minutes, confidence: @item.confidence)
+    end
+
+    # Ignores case and accents, so "iki" finds "İki" and "cozum" finds "Çözüm".
+    def matches_query?(text)
+      I18n.transliterate(text).downcase.include?(I18n.transliterate(params[:q].to_s.strip).downcase)
+    end
+
     def item_params
-      params.require(:learning_item).permit(:title, :track, :kind, :status, :difficulty, :position, :confidence, :estimated_minutes, :target_on, :review_on, :notes)
+      attributes = params.require(:learning_item).permit(:title, :track, :kind, :status, :difficulty, :position, :confidence, :estimated_minutes, :target_on, :review_on, :notes)
+      # Roadmap titles are stored in English and shown translated; saving the form must not freeze the translation.
+      (@item && attributes[:title] == @item.display_title) ? attributes.except(:title) : attributes
     end
   end
 end

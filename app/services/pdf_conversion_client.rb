@@ -6,9 +6,15 @@ require "stringio"
 # HTTP client for pdf_worker. The contract is documented in pdf_worker/README.md;
 # the worker validates every input itself, so this client only transports.
 class PdfConversionClient
-  class Error < StandardError; end
+  # code is a key under document_conversions.errors; the message is its translation.
+  class Error < StandardError
+    attr_reader :code
 
-  UNAVAILABLE = "PDF servisine bağlanılamadı. Lütfen kısa süre sonra tekrar deneyin."
+    def initialize(code)
+      @code = code.to_s
+      super(I18n.t(@code, scope: "document_conversions.errors"))
+    end
+  end
 
   def initialize(base_url: ENV.fetch("PDF_WORKER_URL", "http://pdf-worker:8000"), api_key: worker_api_key)
     @base_uri = URI(base_url)
@@ -27,11 +33,11 @@ class PdfConversionClient
       "multipart/form-data"
     )
     body = JSON.parse(perform(request))
-    raise Error, "PDF dönüştürme servisi geçersiz bir yanıt verdi." unless body["markdown_content"].is_a?(String)
+    raise Error.new(:invalid_response) unless body["markdown_content"].is_a?(String)
 
     {markdown_content: body["markdown_content"], processing_stats: body.fetch("stats", {}), assets: body.fetch("images", [])}
   rescue JSON::ParserError
-    raise Error, "PDF dönüştürme servisi geçersiz bir yanıt verdi."
+    raise Error.new(:invalid_response)
   end
 
   # format: :zip or :html
@@ -57,8 +63,8 @@ class PdfConversionClient
 
   private
 
-  # Returns the response body. 413/422 details from the worker are
-  # user-facing Turkish strings; anything else gets a generic message.
+  # Returns the response body. 413/422 details from the worker are error codes
+  # with a translation; anything else is reported as "service unavailable".
   def perform(request)
     request["Authorization"] = "Bearer #{@api_key}" if @api_key
     response = Net::HTTP.start(@base_uri.host, @base_uri.port, open_timeout: 5, read_timeout: 180) { |http| http.request(request) }
@@ -69,9 +75,12 @@ class PdfConversionClient
     rescue JSON::ParserError
       nil
     end
-    raise Error, (detail.is_a?(String) && %w[413 422].include?(response.code)) ? detail.truncate(300) : UNAVAILABLE
-  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, IOError
-    raise Error, UNAVAILABLE
+    known = %w[413 422].include?(response.code) && detail.to_s.match?(/\A[a-z_]+\z/) && I18n.exists?("document_conversions.errors.#{detail}")
+    raise Error.new(known ? detail : :unavailable)
+  rescue Net::ReadTimeout
+    raise Error.new(:timeout)
+  rescue Net::OpenTimeout, SocketError, SystemCallError, IOError
+    raise Error.new(:unavailable)
   end
 
   # Docker secrets are mounted as files in production.  Keep the environment

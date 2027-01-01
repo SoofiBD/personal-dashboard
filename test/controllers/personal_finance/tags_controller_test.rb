@@ -14,8 +14,16 @@ class PersonalFinance::TagsControllerTest < PersonalFinance::IntegrationTest
     get report_finance_tags_path
 
     assert_response :success
-    assert_select ".transaction-tag", text: "Vacation"
-    assert_select ".value-negative", text: /300/
+    assert_select ".list-row", text: /Vacation\s*300,00 TRY/
+  end
+
+  test "tag report says when a currency has no exchange rate" do
+    get report_finance_tags_path
+    assert_select ".rate-note", count: 0
+
+    PersonalFinance::Account.create!(user: @user, name: "Euro", kind: "bank", currency: "EUR", opening_balance: 10)
+    get report_finance_tags_path
+    assert_select ".rate-note", text: /EUR/
   end
 
   test "merges tags without duplicating transaction relationships" do

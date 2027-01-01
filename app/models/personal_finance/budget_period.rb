@@ -3,7 +3,7 @@ module PersonalFinance
     self.table_name = "finance_budget_periods"
 
     belongs_to :user, class_name: "::User"
-    has_many :allocations, class_name: "PersonalFinance::BudgetAllocation", foreign_key: :budget_period_id, dependent: :destroy
+    has_many :allocations, -> { includes(:category) }, class_name: "PersonalFinance::BudgetAllocation", foreign_key: :budget_period_id, dependent: :destroy
 
     validates :starts_on, :ends_on, presence: true
     validates :starts_on, uniqueness: {scope: :user_id}
@@ -15,11 +15,11 @@ module PersonalFinance
     end
 
     def planned_spending
-      allocations.sum(:planned_amount)
+      BudgetAllocation.combine(allocations.map { |allocation| [allocation.category, allocation.planned_amount] })
     end
 
     def actual_spending
-      expenses.sum(:amount)
+      expenses.converted_sum
     end
 
     def remaining
@@ -30,7 +30,7 @@ module PersonalFinance
 
     def whole_month
       return unless starts_on && ends_on
-      errors.add(:ends_on, "must be the end of the same month") unless starts_on == starts_on.beginning_of_month && ends_on == starts_on.end_of_month
+      errors.add(:ends_on, :not_month_end) unless starts_on == starts_on.beginning_of_month && ends_on == starts_on.end_of_month
     end
   end
 end

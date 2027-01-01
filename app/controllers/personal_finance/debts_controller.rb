@@ -31,7 +31,7 @@ module PersonalFinance
     end
 
     def pay
-      @debt.payments.create!(amount: params[:amount].presence || @debt.monthly_payment, paid_on: params[:paid_on].presence || Date.current)
+      @debt.payments.create!(amount: params[:amount].presence || @debt.next_payment_amount, paid_on: params[:paid_on].presence || Date.current)
       redirect_to finance_debts_path, notice: I18n.t("backend.personal_finance.debts.payment_recorded")
     rescue ActiveRecord::RecordInvalid
       redirect_to finance_debts_path, alert: I18n.t("backend.personal_finance.debts.payment_failed")

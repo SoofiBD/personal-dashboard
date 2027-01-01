@@ -13,7 +13,7 @@ class PersonalFinance::DocumentAssetTest < ActiveSupport::TestCase
     asset.file.attach(io: StringIO.new("abc"), filename: asset.filename, content_type: asset.content_type)
 
     assert_not_predicate asset, :valid?
-    assert_includes asset.errors[:file], "must match byte_size"
+    assert asset.errors.added?(:file, :invalid)
   end
 
   test "accepts a safe image asset" do

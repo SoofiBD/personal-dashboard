@@ -14,7 +14,7 @@ class PasswordsController < ApplicationController
   end
 
   def create
-    email = params[:email].to_s.strip.downcase
+    email = params[:email].to_s.strip.downcase.first(254)
     user = User.find_by(email: email)
 
     result = RateLimitCounter.with_attempt(
@@ -22,13 +22,13 @@ class PasswordsController < ApplicationController
       limit: RESET_ATTEMPT_LIMIT,
       window: RESET_ATTEMPT_WINDOW
     ) do
-      :valid
+      :counted # :valid would clear the counter and the limit would never be reached
     end
 
     if result == :throttled
       audit_security_event("password_reset_throttled", email: email)
       response.set_header("Retry-After", RESET_ATTEMPT_WINDOW.to_i.to_s)
-      render plain: "Too many password reset attempts. Try again later.", status: :too_many_requests
+      render "sessions/throttled", status: :too_many_requests, locals: {minutes: RESET_ATTEMPT_WINDOW.in_minutes.to_i}
       return
     end
 
@@ -74,19 +74,19 @@ class PasswordsController < ApplicationController
 
     if outcome == :throttled
       response.set_header("Retry-After", RECOVERY_ATTEMPT_WINDOW.to_i.to_s)
-      render plain: "Çok fazla deneme yapıldı. 15 dakika sonra yeniden deneyin.", status: :too_many_requests
+      render "sessions/throttled", status: :too_many_requests, locals: {minutes: RECOVERY_ATTEMPT_WINDOW.in_minutes.to_i}
       return
     end
 
     unless @user
       audit_security_event("password_recovery_invalid_code")
-      @error = "Kurtarma kodu geçersiz veya kullanılmış."
+      @error = t("backend.passwords.invalid_recovery_code")
       render :recovery, status: :unprocessable_content
       return
     end
 
     if credentials[:password].blank? || credentials[:password_confirmation].blank? || credentials[:password] != credentials[:password_confirmation]
-      @error = "Yeni parola ve tekrarı aynı olmalıdır."
+      @error = t("backend.passwords.confirmation_required")
       render :recovery, status: :unprocessable_content
       return
     end
@@ -98,7 +98,7 @@ class PasswordsController < ApplicationController
     if @user.save
       audit_security_event("password_recovery_completed", user_id: @user.id)
       reset_session
-      redirect_to new_session_path, notice: "Parolanız güncellendi. Yeni parolanızla giriş yapın."
+      redirect_to new_session_path, notice: t("backend.passwords.updated")
     else
       @error = @user.errors.full_messages.to_sentence
       render :recovery, status: :unprocessable_content

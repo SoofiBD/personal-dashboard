@@ -1,232 +1,76 @@
-# Design System Master File
+# Design system
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
+The dashboard answers one question first: **how much can I still spend this month?** Its signature
+element is the *month strip* on the overview (one column per day: spending, known payments ahead as outlined
+columns, income as a marker on top, saffron on today). Everything else stays quiet.
 
----
+## Tokens (`app/assets/stylesheets/application.css`)
 
-**Project:** Personal Dashboard
-**Generated:** 2026-08-20 11:07:23
-**Category:** Personal Finance Tracker
-**Design Dials:** Variance 3/10 (Centered / Minimal) | Motion 2/10 (Subtle) | Density 7/10 (Standard)
+| Role | Light | Dark | Variable |
+|---|---|---|---|
+| Page | `#EAF0F1` | `#0D232A` | `--bg` |
+| Surface | `#FFFFFF` | `#143039` | `--surface` |
+| Sunken / hover | `#F3F7F7` | `#1B3B45` | `--surface-2` |
+| Ink | `#12303A` | `#E6F0F2` | `--ink` |
+| Muted ink | `#4A6670` | `#9DB7BF` | `--muted` |
+| Hairline | `#D3DEE0` | `#26474F` | `--line` |
+| Control border (3:1) | `#7C959D` | `#5F7F89` | `--control` |
+| Primary / on primary | `#0B5563` / `#FFFFFF` | `#7CC7D6` / `#0D232A` | `--primary`, `--on-primary` |
+| Income text / mark | `#0B6A7F` / `#0A7FA0` | `#6CCBDF` / `#3AA6BE` | `--income`, `--income-mark` |
+| Spending text / mark | `#B0354E` / `#C8463F` | `#F08A9E` / `#E2685A` | `--expense`, `--expense-mark` |
+| Warning text | `#8A5A00` | `#F2C14E` | `--warning` |
+| Today marker only | `#F2B705` | `#F2B705` | `--today` |
 
----
+Income is petrol blue, not green: green/red fails the colour-blindness check. Never use colour alone; pair it
+with a sign, an icon or a word.
 
-## Global Rules
+Type: **Red Hat Display** (`--font-display`) for headings and large figures, **Red Hat Text** (`--font-text`)
+for everything else. Amounts always get `.num` (tabular figures). Radii: `--r-control` 8px, `--r-panel` 14px.
+Spacing: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5` 24, `--s6` 32, `--s7` 48.
 
-### Color Palette
+## Hard rules
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#1E40AF` | `--color-primary` |
-| On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#3B82F6` | `--color-secondary` |
-| On Secondary | `#000000` | `--color-on-secondary` |
-| Accent/CTA | `#059669` | `--color-accent` |
-| On Accent/CTA | `#000000` | `--color-on-accent` |
-| Background | `#0F172A` | `--color-background` |
-| Foreground | `#FFFFFF` | `--color-foreground` |
-| Card | `#192134` | `--color-card` |
-| Card Foreground | `#FFFFFF` | `--color-card-foreground` |
-| Muted | `#101A34` | `--color-muted` |
-| Muted Foreground | `#94A3B8` | `--color-muted-foreground` |
-| Border | `rgba(255,255,255,0.08)` | `--color-border` |
-| Destructive | `#DC2626` | `--color-destructive` |
-| On Destructive | `#FFFFFF` | `--color-on-destructive` |
-| Ring | `#FFFFFF` | `--color-ring` |
+1. **No `style="..."` in any view or helper.** The CSP blocks it, so it silently does nothing. Use a class, or for
+   dynamic values the helpers below (SVG attributes are not blocked).
+2. Content is visible without JavaScript. No entrance animations. Motion only answers a user action, at most 200 ms.
+3. Sentence case. No all-caps labels, no eyebrow line above headings, no emoji as icons, no gradients, no glow.
+4. Every string goes through `t(...)` with keys in both `tr` and `en`. Turkish copy addresses the user as "sen".
+5. One primary button per page. Buttons say what happens ("Kaydet", "İşlem ekle"). Same verb in the flash message.
+6. Empty states say what to do next and offer the button. Errors say what is wrong and how to fix it.
+7. Visible focus, 44px touch targets on mobile, no horizontal scroll at 375px. Tables become lists on mobile.
+8. Both themes must work: use variables only, never raw hex in views or page CSS.
 
-**Color Notes:** Trust blue + profit green on dark
+## Helpers (`app/helpers/application_helper.rb`)
 
-### Typography
+- `color_dot(hex)`: category colour dot.
+- `progress_bar(percent, label:, tone: nil, color: nil)`: `tone` is `:over` or `:warning`.
+- `compact_number(value)`: "21,5 B", only next to the exact figure.
+- `dashboard_currency(value)`, `account_currency(value, account)`, `finance_svg_icon(name, class:)`.
 
-- **Heading Font:** Caveat
-- **Body Font:** Quicksand
-- **Mood:** handwritten, personal, friendly, casual, warm, charming
-- **Google Fonts:** [Caveat + Quicksand](https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Quicksand:wght@300;400;500;600;700&display=swap)
+## Page skeleton
 
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Quicksand:wght@300;400;500;600;700&display=swap');
+```erb
+<header class="page-header">
+  <div><h1>Title</h1><p class="page-subtitle">One useful sentence, or nothing.</p></div>
+  <div class="page-actions"><%= link_to ..., class: "button button-primary" %></div>
+</header>
+<section class="panel">
+  <div class="panel-header"><h2>Heading</h2><%= link_to ..., class: "text-link" %></div>
+  ...
+</section>
 ```
 
-### Spacing Variables
+Section tabs (siblings of the current page) come from the layout; do not add your own.
 
-*Density: 7/10 — Standard*
+## Shared classes
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
+Layout `.stack` `.cluster` `.split` `.grid-2` `.grid-3` `.card-grid` · Surfaces `.panel` `.panel-header` `.panel-flush`
+· Lists `.list` `.list-row` (`.list-main` `.list-title` `.list-meta` `.list-side`) · Table `.table-wrap` `.table` `.num-col`
+· Buttons `.button` + `.button-primary|secondary|ghost|danger` `.button-sm` `.icon-button`
+· Forms `.form-panel` `.form-grid` `.form-group` `.form-control` `.field-hint` `.form-errors` `.form-actions` `.filter-bar`
+· Status `.badge-pill` + `.is-good|is-warning|is-bad` · Figures `.stat-row` `.stat` `.stat-label` `.stat-value` `.value-positive` `.value-negative`
+· `.empty-state` `.flash` `.visually-hidden` `.text-link` `.text-muted`
 
-### Shadow Depths
-
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
-
----
-
-## Component Specs
-
-### Buttons
-
-```css
-/* Primary Button */
-.btn-primary {
-  background: #059669;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #1E40AF;
-  border: 2px solid #1E40AF;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-```
-
-### Cards
-
-```css
-.card {
-  background: #0F172A;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
-
-.input:focus {
-  border-color: #1E40AF;
-  outline: none;
-  box-shadow: 0 0 0 3px #1E40AF20;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
-```
-
----
-
-## Style Guidelines
-
-**Style:** Minimalism & Swiss Style
-
-**Keywords:** Clean, simple, spacious, functional, white space, high contrast, geometric, sans-serif, grid-based, essential
-
-**Best For:** Enterprise apps, dashboards, documentation sites, SaaS platforms, professional tools
-
-**Key Effects:** Subtle hover (200-250ms), smooth transitions, sharp shadows if any, clear type hierarchy, fast loading
-
-### Page Pattern
-
-**Pattern Name:** Product Demo + Features
-
-- **Conversion Strategy:** Use an interactive demo only when it explains value better than static media. Provide captions, transcript, visible play/pause controls, and a non-video fallback; do not autoplay under reduced motion. Pause media when offscreen or hidden and keep the final product state available as static content.
-- **CTA Placement:** Video center + CTA right/bottom
-- **Section Order:** Hero > Product video/mockup (center) > Feature breakdown per section > Comparison (optional) > CTA
-
----
-
-## Motion
-
-**Scroll Reveal** (Subtle) — Trigger: scroll (viewport enter) | Duration: 300-400ms | Easing: `power1.out`
-
-```js
-gsap.from(el, { opacity: 0, y: 12, duration: 0.35, ease: 'power1.out', scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none reverse' } });
-```
-
-**Framework notes:** Requires the ScrollTrigger plugin registered once via gsap.registerPlugin(ScrollTrigger); Use matchMedia('(prefers-reduced-motion: reduce)') to skip non-essential motion and render the final state immediately
-
-- ✅ Keep the y offset small (8-16px) so it reads as a fade, not a slide
-- ❌ Don't reveal below-the-fold content needed for SEO/crawlers as invisible-by-default without a no-JS fallback
-- ⚡ toggleActions 'play none none reverse' avoids re-triggering on every scroll direction change
-
----
-
-## Anti-Patterns (Do NOT Use)
-
-- ❌ Pure white backgrounds
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
-
----
-
-## Pre-Delivery Checklist
-
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+Page-specific CSS lives in the file of the area that owns the page: `finance.css` (overview), `activity.css` (transactions,
+recurring, subscriptions, debts, accounts, rates, categories, tags), `plan.css` (budgets, goals, purchases, reports, notifications),
+`documents.css` (PDF, assistant, learning), `account.css` (sign-in, onboarding, profile, settings). JavaScript is split the same way. Shared CSS changes go through the lead session.

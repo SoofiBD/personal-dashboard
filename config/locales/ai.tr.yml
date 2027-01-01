@@ -1,0 +1,115 @@
+tr:
+  ai_assistant:
+    title: Asistan
+    subtitle: Finans, öğrenme ve belge verilerinle çalışır. Kayıtlarını değiştirmeden veya silmeden önce onayını ister.
+    connected: Gemini bağlantısı çalışıyor.
+    user: Sen
+    assistant: Asistan
+    greeting: Merhaba. Bütçeni özetleyebilir, son hareketlerini inceleyebilir veya yeni bir harcamayı kaydedebilirim. Ne yapalım?
+    message_label: Mesajın
+    placeholder: "Örneğin: bugün 250 TL market harcadım"
+    send: Gönder
+    clear_history: Geçmişi temizle
+    recorded_but_failed: "Şunlar kaydedildi:\n%{records}\n\nYanıt ise tamamlanamadı: %{error} Aynı kaydı yeniden göndermene gerek yok."
+    not_configured: Asistan henüz bağlı değil. Sunucudaki ortam dosyasına GEMINI_API_KEY değerini ekleyip uygulamayı yeniden başlat. O zamana kadar mesaj gönderilemez.
+    open_settings: Asistan ayarlarını aç
+    prompts_label: Örnek sorular
+    prompts:
+      budget:
+        label: Bütçemi özetle
+        text: Bu ay bütçem nasıl gidiyor?
+      recent:
+        label: Son hareketleri incele
+        text: Son günlerdeki finans hareketlerimi analiz et.
+      today:
+        label: Bugün ne önemli?
+        text: Bugün panelimde dikkat etmem gerekenleri söyle.
+      program:
+        label: Eğitim planı ekle
+        text: "Aşağıdaki eğitim programını tarihleri olan bir öğrenme planına dönüştür ve onayıma hazırla:\n"
+    js:
+      user: Sen
+      assistant: Asistan
+      thinking: Yanıt hazırlanıyor…
+      needs_approval: Onayını bekleyen bir işlem var.
+      offline: Mesaj gönderilemedi, sunucuya ulaşılamıyor. Bağlantını kontrol edip yeniden gönder.
+      server_error: Sunucu beklenmeyen bir yanıt verdi. Biraz bekleyip yeniden gönder.
+      signed_out: Oturumun sona erdi. Giriş yapınca mesajın burada hazır olacak.
+      sign_in: Giriş yap
+      clear_confirm: Tüm konuşma geçmişi silinsin mi?
+      cleared: Konuşma geçmişi temizlendi.
+    errors:
+      blank: Önce bir mesaj yaz.
+      too_long: Mesaj en fazla 6000 karakter olabilir. Kısaltıp yeniden gönder.
+      throttled: Kısa sürede çok fazla mesaj gönderdin. 10 dakika sonra yeniden dene.
+      signed_out: Oturumun sona erdi. Giriş yapınca mesajın burada hazır olacak.
+      missing: Gemini API anahtarı sunucuda tanımlı değil. Ortam dosyasına GEMINI_API_KEY değerini ekleyip uygulamayı yeniden başlat.
+      unauthorized: Google, Gemini API anahtarını reddetti. AI Studio’da anahtarı kontrol edip sunucudaki değeri yenile.
+      forbidden: Gemini bu anahtar veya proje için kapalı. AI Studio’da faturalandırma ve erişim izinlerini kontrol et.
+      model_missing: Seçili Gemini modeli bulunamadı. Asistan ayarlarında model adını düzelt veya boş bırakıp varsayılanı kullan.
+      quota: Gemini kullanım sınırına ulaşıldı. Birkaç dakika sonra yeniden dene; sürerse AI Studio’da kotanı kontrol et.
+      bad_request: Gemini isteği kabul etmedi. Geçmişi temizleyip yeniden dene; sürerse asistan ayarlarında modeli değiştir.
+      timeout: Gemini zamanında yanıt vermedi. Yeniden dene veya soruyu daha kısa parçalara böl.
+      unreachable: Sunucu Gemini’ye bağlanamadı. Sunucunun internet bağlantısını kontrol edip yeniden dene.
+      unavailable: Gemini şu anda yanıt veremiyor. Birkaç dakika sonra yeniden dene.
+      blocked: Gemini bu isteği güvenlik kuralları nedeniyle yanıtlamadı. Mesajını farklı sözcüklerle yaz.
+      empty: Gemini boş bir yanıt verdi. Yeniden dene veya soruyu farklı sor.
+      tool_loop: Soru çok fazla adım gerektirdi ve tamamlanamadı. Daha dar bir soru sor, örneğin tek bir ay veya hesap seç.
+      internal: Panelde bir hata oluştu ve yanıt hazırlanamadı. Yeniden dene; sürerse sunucu kayıtlarına bak.
+    proposals:
+      update_learning_item: "Çalışmayı güncelle: %{title}"
+      record_attempt: "Çalışma kaydı ekle: %{title}"
+      create_program: "Öğrenme planı oluştur: %{name} (%{size} çalışma)"
+      remember: "Asistan hafızasına kaydet: %{key}"
+      forget: "Asistan hafızasından sil: %{key}"
+      update_document: "PDF metnini güncelle: %{filename}"
+    actions:
+      title: Onayını bekliyor
+      valid_until: "%{time} saatine kadar geçerli"
+      approve: Onayla
+      reject: Reddet
+      approved: İşlem onaylandı ve uygulandı.
+      rejected: İşlem reddedildi.
+      not_pending: Bu işlem artık onay beklemiyor.
+      expired: Bu işlemin onay süresi doldu. Asistandan yeniden hazırlamasını iste.
+      forbidden: Bu hesabın düzenleme yetkisi yok.
+      record_gone: İlgili kayıt artık yok. Asistandan yeniden hazırlamasını iste.
+      failed: İşlem uygulanamadı. Değerleri kontrol edip asistandan yeniden hazırlamasını iste.
+      fields:
+        name: Ad
+        title: Başlık
+        amount: Tutar
+        note: Açıklama
+        description: Açıklama
+        occurred_on: Tarih
+        category_name: Kategori
+        account_name: Hesap
+        balance: Bakiye
+        billing_interval: Ödeme sıklığı
+        renewal_on: Yenilenme tarihi
+        total_amount: Toplam tutar
+        remaining_amount: Kalan tutar
+        monthly_payment: Aylık ödeme
+        remaining_installments: Kalan taksit
+        next_payment_on: Sonraki ödeme
+        interest_rate: Faiz oranı
+        status: Durum
+        confidence: Güven düzeyi
+        outcome: Sonuç
+        minutes: Dakika
+        reflection: Değerlendirme
+        markdown_content: Yeni Markdown metni
+        custom_notes: Ek notlar
+        key: Anahtar
+        value: Değer
+        category: Tür
+        items: Çalışmalar
+    settings:
+      title: Asistan ayarları
+      subtitle: Asistan Google Gemini kullanır. Anahtar yalnızca sunucuda tutulur.
+      status: Bağlantı durumu
+      model: Gemini modeli
+      model_hint: "Boş bırakırsan %{model} kullanılır. Bu tercih yalnızca senin hesabını etkiler."
+      save: Kaydet
+      saved: Gemini modeli kaydedildi.
+      invalid_model: Model adı yalnızca harf, rakam, nokta, tire ve alt çizgi içerebilir, örneğin gemini-3.6-flash.

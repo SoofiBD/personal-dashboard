@@ -1,8 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { WorkspaceApp, type ViewMode } from "./editor/WorkspaceApp";
-import { EditorPane } from "./editor/EditorPane";
-import { PreviewPane } from "./preview/PreviewPane";
 import { createSession, type AiConfig, type EditorSession, type MountOptions } from "./rails-adapter";
 import "./styles.css";
 
@@ -20,6 +18,8 @@ function mountWorkspace(el: HTMLElement, opts: MountOptions): EditorSession {
   const initial = opts.initialContent || source?.value || "";
   const assetMap = opts.assetMap || readJson<Record<string, string>>(el.getAttribute("data-mde-assets"), {});
   const mode = (el.getAttribute("data-mde-mode") as ViewMode) || opts.initialMode || "split";
+
+  const labels = readJson<Record<string, string>>(el.getAttribute("data-mde-strings"), {});
 
   let contentApi: { getContent: () => string; setContent: (c: string) => void } | null = null;
 
@@ -39,6 +39,7 @@ function mountWorkspace(el: HTMLElement, opts: MountOptions): EditorSession {
     <StrictMode>
       <WorkspaceApp
         initialContent={initial}
+        labels={labels}
         assetMap={assetMap}
         aiConfig={opts.aiConfig ?? null}
         initialMode={mode}
@@ -73,9 +74,9 @@ function mountWorkspace(el: HTMLElement, opts: MountOptions): EditorSession {
     btn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(getContent());
-        say("Markdown panoya kopyalandı.");
+        say(labels.copied);
       } catch {
-        say("Kopyalama başarısız oldu.");
+        say(labels.copy_failed);
       }
     });
   });
@@ -85,28 +86,27 @@ function mountWorkspace(el: HTMLElement, opts: MountOptions): EditorSession {
       const url = (btn as HTMLElement).dataset.saveUrl;
       if (!url) return;
       const button = btn as HTMLButtonElement;
-      const original = button.innerHTML;
       button.disabled = true;
-      say("Markdown değişiklikleri kaydediliyor.");
+      say(labels.saving);
       try {
         const response = await fetch(url, {
           method: "PATCH",
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": csrf() },
           body: JSON.stringify({ document_conversion: { markdown_content: getContent() } }),
         });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error((result as { error?: string }).error || "Kaydetme başarısız oldu.");
-        say("Markdown değişiklikleri kaydedildi.");
-      } catch (error) {
-        say(error instanceof Error ? error.message : "Kaydetme başarısız oldu; tekrar deneyin.");
+        // An expired session redirects to the login page instead of answering with JSON.
+        const result: { error?: string; updated_at?: string } = await response.json().catch(() => ({}));
+        if (response.ok && result.updated_at) say(labels.saved);
+        else say(response.redirected || response.status === 401 ? labels.signed_out : result.error || labels.save_failed);
+      } catch {
+        say(labels.save_failed);
       } finally {
         button.disabled = false;
-        button.innerHTML = original;
       }
     });
   });
 
-  // Gallery "Markdown'a ekle" buttons live outside the mount root.
+  // Gallery insert buttons live outside the mount root.
   document.querySelectorAll("[data-insert-image]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const b = btn as HTMLElement;
@@ -114,90 +114,23 @@ function mountWorkspace(el: HTMLElement, opts: MountOptions): EditorSession {
       const current = getContent();
       const prefix = current && !current.endsWith("\n") ? "\n\n" : "";
       full.setContent(`${current}${prefix}${snippet}\n\n`);
-      say("Görsel Markdown'a eklendi. Değişikliği kalıcı yapmak için kaydedin.");
+      say(labels.image_added);
     });
   });
 
   return full;
 }
 
-function mountNotes(el: HTMLElement, opts: MountOptions): EditorSession {
-  const source = el.querySelector<HTMLTextAreaElement>("textarea[data-notes-editor], [data-mde-source]");
-  const initial = opts.initialContent || source?.value || "";
-  if (source) source.style.display = "none";
-  // Legacy wrap-button toolbar writes straight into the textarea; the bundle
-  // owns the content once mounted, so hide it (it stays as a no-JS fallback).
-  el.querySelectorAll(".notes-editor-toolbar").forEach((bar) => {
-    (bar as HTMLElement).style.display = "none";
-  });
-
-  const app = document.createElement("div");
-  app.setAttribute("data-mde-app", "");
-  source?.after(app);
-
-  let contentApi: { getContent: () => string; setContent: (c: string) => void } | null = null;
-  const root = createRoot(app);
-
-  const renderNotes = (preview: boolean, content: string) => {
-    root.render(
-      <StrictMode>
-        <div className="mde-notes">
-          <div className="mde-viewbar" role="group" aria-label="View">
-            <button type="button" className={preview ? "" : "is-active"} onClick={() => renderNotes(false, contentApi?.getContent() ?? content)}>
-              Editor
-            </button>
-            <button type="button" className={preview ? "is-active" : ""} onClick={() => renderNotes(true, contentApi?.getContent() ?? content)}>
-              Preview
-            </button>
-          </div>
-          {preview ? (
-            <PreviewPane content={content} />
-          ) : (
-            <EditorPane
-              initialContent={content}
-              wikilinkTargets={opts.wikilinkTargets}
-              onChange={(c) => {
-                if (source) source.value = c;
-                opts.onChange?.(c);
-              }}
-              onContentRef={(api) => {
-                contentApi = api;
-              }}
-            />
-          )}
-        </div>
-      </StrictMode>
-    );
-  };
-  renderNotes(false, initial);
-
-  // Ensure the hidden textarea always carries the latest content on submit.
-  const form = el.closest("form") ?? source?.closest("form");
-  form?.addEventListener("submit", () => {
-    if (source && contentApi) source.value = contentApi.getContent();
-  });
-
-  const getContent = () => contentApi?.getContent() ?? source?.value ?? initial;
-  const session = createSession(getContent, {
-    aiConfig: opts.aiConfig ?? null,
-    onDestroy: () => root.unmount(),
-  });
-  return { ...session, setContent: (c: string) => contentApi?.setContent(c) };
-}
-
 function autoMount() {
   document.querySelectorAll<HTMLElement>("[data-md-editor]").forEach((el) => {
     if ((el as HTMLElement & { _mdMounted?: boolean })._mdMounted) return;
     (el as HTMLElement & { _mdMounted?: boolean })._mdMounted = true;
-    const kind = el.getAttribute("data-md-editor") || "workspace";
     const opts: MountOptions = {
       initialContent: el.getAttribute("data-mde-initial") ?? "",
       onSave: () => undefined,
       assetMap: readJson(el.getAttribute("data-mde-assets"), {}),
-      wikilinkTargets: readJson<string[]>(el.getAttribute("data-mde-wikilinks"), []),
     };
-    if (kind === "notes") mountNotes(el, opts);
-    else mountWorkspace(el, opts);
+    mountWorkspace(el, opts);
   });
 }
 
@@ -207,5 +140,5 @@ if (document.readyState === "loading") {
   autoMount();
 }
 
-export { mountWorkspace, mountNotes, autoMount };
+export { mountWorkspace, autoMount };
 export type { AiConfig, EditorSession, MountOptions };

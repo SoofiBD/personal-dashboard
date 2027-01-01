@@ -21,7 +21,7 @@ class PersonalFinance::DocumentConversionsControllerTest < PersonalFinance::Inte
     assert_select "form[action='#{reprocess_finance_document_conversion_path(@conversion)}']"
     assert_select "form[action='#{export_html_finance_document_conversion_path(@conversion)}']"
     assert_select "a[href='#{source_pdf_finance_document_conversion_path(@conversion)}']"
-    assert_select "#document-stats-title", text: "İşleme özeti"
+    assert_select ".document-stats"
     assert_select "[data-insert-image]", count: 0
   end
 
@@ -38,9 +38,9 @@ class PersonalFinance::DocumentConversionsControllerTest < PersonalFinance::Inte
     get finance_document_conversions_path
 
     assert_response :success
-    assert_select "input[name='annotation_mode'][value='both'][checked]"
-    assert_select "input[name='annotation_mode'][value='section']"
-    assert_select "input[name='annotation_mode'][value='inline']"
+    assert_select "select[name='annotation_mode'] option[selected]", count: 1, text: I18n.t("document_conversions.annotation_both")
+    assert_select "select[name='annotation_mode'] option[value='section']"
+    assert_select "select[name='annotation_mode'] option[value='inline']"
     assert_select "input[name='conversion_options[extract_images_enabled]'][value='1'][checked]"
     assert_select "select[name='conversion_options[image_quality]']"
   end
@@ -161,6 +161,60 @@ class PersonalFinance::DocumentConversionsControllerTest < PersonalFinance::Inte
     get finance_document_conversion_path(@conversion)
 
     assert_response :success
-    assert_select "[data-document-conversion-processing]", text: /otomatik yenilenecek/
+    assert_select "[data-conversion-status][data-status-url='#{finance_document_conversion_path(@conversion, format: :json)}']"
+    get finance_document_conversion_path(@conversion, format: :json)
+    assert_equal({"status" => "processing"}, response.parsed_body)
+  end
+
+  test "explains a failed conversion and offers a retry" do
+    @conversion.fail!("encrypted")
+
+    get finance_document_conversion_path(@conversion)
+
+    assert_select "[data-conversion-status]", count: 0
+    assert_select "[role=alert]", text: /parola/
+    assert_select "form[action='#{reprocess_finance_document_conversion_path(@conversion)}']"
+    get finance_document_conversion_path(@conversion, locale: :en)
+    assert_select "[role=alert]", text: /password/
+  end
+
+  test "a conversion whose job was lost fails instead of processing forever" do
+    @conversion.update!(status: "processing")
+    get finance_document_conversion_path(@conversion, format: :json)
+    assert_equal "processing", response.parsed_body["status"]
+
+    @conversion.update_columns(updated_at: 1.hour.ago)
+    get finance_document_conversion_path(@conversion, format: :json)
+    assert_equal "failed", response.parsed_body["status"]
+  end
+
+  test "explains rejected uploads in the user's language" do
+    {not_pdf: Rack::Test::UploadedFile.new(StringIO.new("plain"), "application/pdf", original_filename: "fake.pdf"), missing_file: nil}.each do |error, upload|
+      %i[tr en].each do |locale|
+        post finance_document_conversions_path(locale: locale), params: {pdf_file: upload}.compact
+        assert_response :unprocessable_entity
+        assert_select ".form-errors li", text: I18n.t("document_conversions.errors.#{error}", locale: locale)
+      end
+    end
+  end
+
+  test "exports carry the composed file name, the right type and unix line endings" do
+    upload = Rack::Test::UploadedFile.new(StringIO.new("%PDF-small"), "application/pdf", original_filename: "Özgür çalışma.pdf".unicode_normalize(:nfd))
+    post finance_document_conversions_path, params: {pdf_file: upload}
+    conversion = PersonalFinance::DocumentConversion.order(:created_at).last
+    assert_equal "Özgür çalışma.pdf", conversion.source_filename
+    conversion.complete!(markdown_content: "# Saved")
+
+    {zip: "application/zip", html: "text/html"}.each do |format, type|
+      sent = nil
+      client = Object.new
+      client.define_singleton_method(:export) { |_format, **arguments| (sent = arguments) && "exported" }
+      PdfConversionClient.stub(:new, client) do
+        post public_send(:"export_#{format}_finance_document_conversion_path", conversion), params: {markdown_content: "# A\r\n\r\nB"}
+      end
+      assert_equal ["exported", type, "# A\n\nB"], [response.body, response.media_type, sent[:markdown_content]]
+      assert_includes response.headers["Content-Disposition"], "attachment; filename=\"Ozgur calisma.#{format}\""
+      assert_includes response.headers["Content-Disposition"], ERB::Util.url_encode("Özgür çalışma.#{format}")
+    end
   end
 end

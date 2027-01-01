@@ -10,6 +10,7 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeKatex from "rehype-katex";
+import { parseFrontmatter } from "../utils/frontmatter";
 import type { Scroller } from "../utils/scrollSync";
 import { MermaidBlock, isMermaidLanguage } from "./MermaidBlock";
 
@@ -18,10 +19,9 @@ export interface PreviewPaneProps {
   assetMap?: Record<string, string>;
   onScrollFraction?: (fraction: number) => void;
   registerScroller?: (scroller: Scroller | null) => void;
-  onWikilinkClick?: (target: string) => void;
 }
 
-export function PreviewPane({ content, assetMap, onScrollFraction, registerScroller, onWikilinkClick }: PreviewPaneProps) {
+export function PreviewPane({ content, assetMap, onScrollFraction, registerScroller }: PreviewPaneProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -46,7 +46,8 @@ export function PreviewPane({ content, assetMap, onScrollFraction, registerScrol
 
   const plugins = useMemo(
     () => ({
-      remark: [remarkGfm, remarkMath, remarkFlexibleMarkers, remarkDefinitionList, remarkSupersub, remarkCustomHeadingId],
+      // Single dollars stay text, otherwise "$5 and $10" turns into a formula.
+      remark: [remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkFlexibleMarkers, remarkDefinitionList, remarkSupersub, remarkCustomHeadingId],
       rehype: [rehypeRaw, rehypeHighlight, rehypeKatex, [rehypeSanitize, { ...defaultSchema, attributes: { ...defaultSchema.attributes, "*": [...(defaultSchema.attributes?.["*"] ?? []), "className"] } }]],
     }),
     []
@@ -66,9 +67,7 @@ export function PreviewPane({ content, assetMap, onScrollFraction, registerScrol
           return defaultUrlTransform(url);
         }}
         components={{
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          code({ className, children, ...rest }) {
-            const lang = /language-(\w+)/.exec(className || "")?.[1] ?? "";
+          code({ node: _node, className, children, ...rest }) {
             if (isMermaidLanguage(className)) {
               return <MermaidBlock code={String(children)} />;
             }
@@ -78,28 +77,13 @@ export function PreviewPane({ content, assetMap, onScrollFraction, registerScrol
               </code>
             );
           },
-          a({ href, children, ...rest }) {
-            const match = /^\[\[(.+)\]\]$/.exec(String(children));
-            if (match && onWikilinkClick) {
-              return (
-                <a
-                  href="#"
-                  {...rest}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onWikilinkClick(match[1]);
-                  }}
-                >
-                  {children}
-                </a>
-              );
-            }
-            void href;
-            return <a {...rest}>{children}</a>;
+          a({ node: _node, href, children, ...rest }) {
+            const external = href && !href.startsWith("#") ? { target: "_blank", rel: "noopener noreferrer" } : {};
+            return <a href={href} {...rest} {...external}>{children}</a>;
           },
         }}
       >
-        {content}
+        {parseFrontmatter(content).body}
       </Markdown>
     </div>
   );

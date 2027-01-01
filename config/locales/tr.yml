@@ -56,69 +56,60 @@ tr:
     am: öğleden önce
     pm: öğleden sonra
   app:
-    name: Personal
+    name: Kişisel Panel
     module: Finance
     skip_link: Ana içeriğe atla
     meta_description: Kişisel finans ve bütçe yönetim paneli.
     sidebar:
-      module_switcher: Modül Değiştir
-      select_module: MODÜL SEÇİN
-      switch_btn: Modül
-      module_finance: Kişisel Finans
-      module_finance_desc: Gelir-gider, bütçe, nakit akışı
-      module_pdf: PDF & Doküman Araçları
-      module_pdf_desc: PDF düzenleme, Markdown, araçlar
-      module_hub: Çalışma Alanı (Hub)
-      module_hub_desc: Tüm modüllerin ana merkezi
-      section_label: FİNANS MODÜLÜ
-      section_overview: ÖZET & ANALİZ
-      section_transactions: İŞLEMLER & BORÇLAR
-      section_assets: VARLIK & BÜTÇE
-      section_system: SİSTEM & VERİ
-      section_shared_settings: ORTAK AYARLAR
-      section_pdf_workspace: PDF & ÇALIŞMA ALANI
-      section_pdf_features: PDF İŞLEMLERİ
-      section_modules: MODÜLLER & GEÇİŞ
-      pdf_workspace: PDF Çalışma Alanı
-      pdf_markdown: PDF’den Markdown’a
-      pdf_editor: PDF Düzenleyici
-      pdf_text_edit: Metin & Sayfa Düzenle
-      pdf_merge_split: Birleştir ve Böl
-      pdf_compress: Dönüştür ve Sıkıştır
-      pdf_security: Güvenlik ve İmza
-      switch_to_finance: Finance Paneli
-      switch_to_pdf: PDF Araçları
-      switch_to_markitdown: MarkItDown
-      overview: Genel Bakış
-      notifications: Bildirimler
-      spending_report: Harcama Analizi
-      cash_flow_forecast: Nakit Akışı
-      transactions: İşlemler
-      recurring_rules: Tekrarlayan
-      subscriptions: Abonelikler
-      debts: Borç & Taksit
-      accounts: Hesaplar
-      exchange_rates: Döviz Kurları
-      categories: Kategoriler
-      tags: Etiketler
-      budget: Aylık Bütçe
-      budget_templates: Bütçe Şablonları
-      yearly_budget: Yıllık Plan
-      savings_goals: Tasarruf Hedefleri
-      purchase_plans: Satın Alma
-      data: Veri Yedekleme
-      documents: PDF Dokümanları
-      profile: Profil & Güvenlik
-      users: Kullanıcılar
-      workspace_hub: Çalışma Alanı (Hub)
-      workspace: Çalışma Alanı
       language: Dil
       theme: Tema
       theme_system: Sistem
       theme_dark: Koyu
       theme_light: Açık
-      logout: Oturumu Kapat
+      logout: Oturumu kapat
       nav_aria_label: Ana Navigasyon
+    units:
+      thousand: " B"
+      million: " Mn"
+    nav:
+      overview: Genel bakış
+      activity: Hareketler
+      plan: Plan
+      assets: Hesaplar
+      documents: Belgeler
+      learning: Öğrenme
+      assistant: Asistan
+      settings: Ayarlar
+      menu: Menü
+      mobile: Hızlı gezinme
+      close_menu: Menüyü kapat
+      unread: okunmamış bildirim
+    pages:
+      overview: Genel bakış
+      spending_report: Harcama analizi
+      cash_flow_forecast: Nakit akışı
+      notifications: Bildirimler
+      transactions: İşlemler
+      recurring_rules: Tekrarlayanlar
+      subscriptions: Abonelikler
+      debts: Borçlar
+      budget: Aylık bütçe
+      yearly_budget: Yıllık plan
+      budget_templates: Şablonlar
+      savings_goals: Hedefler
+      purchase_plans: Satın alma
+      accounts: Hesaplar
+      exchange_rates: Kurlar
+      categories: Kategoriler
+      tags: Etiketler
+      pdf_markdown: PDF’den Markdown’a
+      pdf_tools: PDF araçları
+      learning: Öğrenme
+      assistant: Asistan
+      assistant_settings: Asistan ayarları
+      profile: Profil ve güvenlik
+      users: Kullanıcılar
+      data: Yedekleme
     common:
       save: Kaydet
       cancel: İptal
@@ -135,924 +126,1005 @@ tr:
       active: Aktif
       new: Yeni
   dashboard:
-    eyebrow: Aylık Finans Özeti
-    title: Genel Bakış
-    subtitle: '%{month} dönemi için nakit akışı ve finansal hedefleriniz.'
-    add_transaction: İşlem Ekle
+    title: Genel bakış
+    add_transaction: İşlem ekle
     first_transaction: İlk işlemi ekle
-    cards_aria_label: Aylık Finans Kartları
-    health_score: Finansal Sağlık Skoru
-    health_score_desc: Gelir, tasarruf, bütçe, acil durum fonu ve borç verilerine
-      göre hesaplanır.
-    suggestions: İyileştirme Önerileri
-    spending_alerts: Harcama Uyarıları
-    spending_alerts_desc: Finansal durumunuzda dikkat gerektiren gelişmeler.
-    see_all: Tümünü Gör
-    total_debt: Toplam Borç
-    remaining_active_debt: Kalan aktif borç
-    total_balance: Toplam Bakiye
-    pending_rates: Kur bekleyen hesaplar var
-    income: Bu Ayki Gelir
-    income_note: Kayıtlı toplam gelir
-    expenses: Bu Ayki Gider
-    expenses_note: Kayıtlı toplam harcama
-    net_cashflow: Net Nakit Akışı
-    net_cashflow_note: Gelir ile gider farkı
-    budget_remaining: Kalan Bütçe
-    no_budget: Bütçe Belirlenmedi
-    budget_remaining_note: Planlanan harcama limiti
-    no_budget_note: Bu ay için plan yok
-    cashflow_chart_title: 6 Aylık Nakit Akışı
-    cashflow_chart_subtitle: Gelir ve gider karşılaştırma geçmişi
-    chart_aria_label: Son altı ayın gelir, gider ve net nakit akışı grafiği
+    cards_aria_label: Bu ayın rakamları
+    outlook:
+      title: Ay sonuna kadar harcayabileceğin
+      over: Bu ay planını aşan tutar
+      per_day:
+        one: Bugün için %{amount}.
+        other: Kalan %{count} gün için günde %{amount}.
+      basis_budget: Bu ayın bütçesinden harcadıkların düşüldü.
+      basis_income: Bu ayki gelirinden harcadıkların ve hedeflerine ayırdığın tutar düşüldü.
+      upcoming: Yaklaşan %{amount} tutarındaki ödemeler de hesapta.
+    strip:
+      income: "%{amount} gelir"
+      spent: "%{amount} harcama"
+      planned: "%{amount} planlı ödeme"
+      nothing: hareket yok
+      hint: Ayrıntı için bir gün seç.
+      key_spent: Harcama
+      key_planned: Yaklaşan ödeme
+      key_income: Gelir
+    upcoming_title: Bu ay yaklaşanlar
+    upcoming_empty: Ay sonuna kadar bilinen bir ödeme yok. Aboneliklerini eklersen burada görünür.
+    upcoming_kinds:
+      subscription: Abonelik
+      debt: Borç taksiti
+      recurring: Tekrarlayan işlem
+      planned: İleri tarihli işlem
+    add_subscription: Abonelik ekle
+    missing_rates: "%{currencies} için kur tanımlı değil. Bu tutarlar toplamlara katılmadı."
+    add_rate: Kur ekle
+    health_score: Finansal sağlık
+    health_of_100: "%{score} / 100"
+    spending_alerts: Harcama uyarıları
+    total_debt: Kalan borç
+    total_balance: Toplam bakiye
+    income: Bu ayki gelir
+    expenses: Bu ayki gider
+    net_cashflow: Net
+    no_budget_note: Bu ay için bütçe yok. Kategorilere limit koyarsan ne kadar harcayabileceğini daha doğru görürsün.
+    cashflow_chart_title: Son 6 ay
+    chart_aria_label: Son altı ayın gelir ve gider grafiği
     chart_income: Gelir
     chart_expense: Gider
-    chart_caption: Grafik üzerinde detayları görmek için üzerine gelin veya odaklanın.
-    chart_table_caption: Son altı ayın gelir, gider ve net nakit akışı
-    category_progress_aria: Kategori bazlı harcama ilerlemesi
+    chart_empty: Gelir ve giderlerini karşılaştırmak için ilk işlemini ekle.
+    show_table: Tablo olarak göster
     month: Ay
-    budget_status_title: Bütçe Durumu
-    budget_status_subtitle: Bu ay için hedeflenen harcama limiti
-    manage_budget: Bütçeyi Yönet
-    create_budget: Bütçe Oluştur
-    total_budget: Tüm Bütçe (Genel Toplam)
-    select_category: Kategori Seç
-    all_categories: Tüm Kategoriler
-    category_budgets: Kategori Bütçe Dağılımı
-    budget_left: Kalan
-    budget_left_note: kullanılabilir bütçe
+    budget_status_title: Bütçe
+    manage_budget: Bütçeyi düzenle
+    create_budget: Bütçe oluştur
     budget_over: Aşıldı
-    budget_over_note: bütçe aşıldı
-    budget_progress_aria_label: 'Bütçe kullanımı: %%%{percent}'
-    recent_transactions: Son İşlemler
-    recent_transactions_subtitle: Hesaplarınızdaki en son hareketler
-    view_all: Tümünü Gör
-    active_goals: Tasarruf Hedefleri
-    active_goals_subtitle: Hedeflerinize olan ilerleme durumunuz
-    view_goals: Hedefleri Gör
-    filter_all: Tümü
+    spent_of: "%{spent} / %{planned}"
+    recent_transactions: Son işlemler
+    view_all: Tümünü gör
+    active_goals: Hedefler
+    goals_empty: Biriktirmek istediğin bir şey varsa hedef ekle, ne kadar kaldığını buradan izle.
+    add_goal: Hedef ekle
+    view_goals: Tüm hedefler
   exchange_rates:
-    eyebrow: PARA BİRİMLERİ & DÖNÜŞÜM
-    title: Döviz Kurları
-    subtitle: Manuel kurlar, yabancı para hesap bakiyelerini %{currency} cinsinden
-      birleştirmek için kullanılır.
-    form_title: Kur Ekle / Güncelle
-    form_subtitle: Para birimleri arasındaki çarpanı belirleyin
-    base_currency: Kaynak Para Birimi
-    quote_currency: Hedef Para Birimi
-    rate: Dönüşüm Kuru (1 Kaynak = Hedef)
-    rate_placeholder: 'Örn: 34.250000'
-    save_rate: Kuru Kaydet
-    defined_rates: Tanımlı Kurlar
-    defined_rates_subtitle: 1 kaynak para biriminin hedef para birimi karşılığı
-    empty_title: Henüz Tanımlı Kur Yok
-    empty_desc: Yabancı para hesaplarınızı ana para biriminize dönüştürmek için sol
-      taraftan kur ekleyin.
-    rate_multiplier: 1 %{base} = %{rate} %{quote}
+    title: Döviz kurları
+    subtitle: "Diğer para birimlerindeki tutarlar bu kurlarla %{currency} karşılığına çevrilir."
+    add: Kur ekle
+    edit_title: Kuru düzenle
+    base_currency: 1 birim
+    quote_currency: Karşılığı
+    rate: Kur
+    rate_hint: İlk seçtiğin para biriminin 1 birimi, ikincisinde kaç ediyor?
+    defined_rates: Kayıtlı kurlar
+    updated: "%{date} tarihinde güncellendi"
+    confirm_delete: "%{pair} kuru silinsin mi? Bu para birimindeki tutarlar toplamlara katılmaz."
+    empty_state: Henüz kur yok. Yabancı para hesabın varsa kurunu ekle, toplamlara katılsın.
   notifications:
-    eyebrow: AKILLI UYARILAR & LİMİTLER
-    title: Bildirimler & Limitler
-    subtitle: Harcama eşiklerinizi belirleyin ve bütçenizdeki önemli gelişmeleri takip
-      edin.
-    mark_all_read: Tümünü Okundu İşaretle
-    limits_title: Akıllı Harcama Limitleri
-    limits_subtitle: Limitler aşıldığında anlık bildirim alın. Devre dışı bırakmak
-      için boş bırakabilirsiniz.
-    daily_limit: Günlük Harcama Limiti
-    daily_limit_desc: Bir gün içindeki maksimum planlanan harcama
-    weekly_limit: Haftalık Harcama Limiti
-    weekly_limit_desc: Bir hafta içindeki toplam harcama tavanı
-    save_limits: Limitleri Kaydet
-    history_title: Bildirim Geçmişi
-    history_subtitle: '%{count} okunmamış bildirim'
-    toggle_history: Bildirim Geçmişini Aç / Kapat
-    empty_title: Henüz Bildiriminiz Yok
-    empty_desc: Günlük veya haftalık harcama limitiniz aşıldığında uyarılar burada
-      listelenecektir.
-    category_budgets: Kategori Bütçe Dağılımı
-    category_budgets_subtitle: Belirlenen limitler ve gerçekleşen harcamalar
-    spent_label: Harcama
-    limit_label: Limit
-    remaining_label: Kalan
-    over_budget_label: Bütçe Aşımı
-    percent_used: '%%%{percent} kullanıldı'
-    no_categories_allocated: Henüz kategori bazlı limit belirlenmedi.
-    budget_progress_aria_label: 'Bütçe kullanımı: %%%{percent}'
-    budget_over: Aşıldı
-    budget_left: Kalan
-    budget_over_note: bütçe aşıldı
-    budget_left_note: kullanılabilir bütçe
-    recent_transactions: Son İşlemler
-    recent_transactions_subtitle: Hesaplarınızdaki en son hareketler
-    view_all: Tümünü Gör
-    active_goals: Tasarruf Hedefleri
-    active_goals_subtitle: Hedeflerinize olan ilerleme durumunuz
-    view_goals: Hedefleri Gör
+    title: Bildirimler
+    subtitle: Limitini aştığında, bütçen dolduğunda ya da bir ödeme yaklaştığında burada görürsün.
+    mark_all_read: Tümünü okundu işaretle
+    unread: Okunmamış
+    read: Daha önce okunanlar
+    all_read: Okunmamış bildirimin yok.
+    empty: Henüz bildirimin yok. Günlük veya haftalık limit belirlersen, aştığında haber veririz.
+    limits_title: Harcama limitleri
+    limits_hint: Limit istemiyorsan alanı boş bırak.
+    daily_limit: Günlük limit (%{currency})
+    weekly_limit: Haftalık limit (%{currency})
+    save_limits: Limitleri kaydet
+  activity:
+    days_until:
+      zero: bugün
+      one: yarın
+      other: "%{count} gün sonra"
+    days_late:
+      one: "%{count} gün gecikti"
+      other: "%{count} gün gecikti"
   transactions:
-    eyebrow: HESAP HAREKETLERİ
     title: İşlemler
-    subtitle: Tüm hesaplarınızdaki gelir, gider ve transfer hareketlerini inceleyin.
-    new_title: Yeni İşlem Ekle
-    new_subtitle: Gelir, gider veya transfer kaydı oluşturun.
-    edit_title: İşlemi Düzenle
-    edit_subtitle: İşleme ait detayları ve tutarı güncelleyin.
-    kind: İşlem Türü
+    add: İşlem ekle
+    new_title: İşlem ekle
+    edit_title: İşlemi düzenle
+    transfer_title: Transfer
+    transfer_edit_hint: Transferler iki hesabı birden etkilediği için düzenlenemez. Yanlışsa sil ve yeniden ekle.
+    back: İşlemlere dön
+    delete: İşlemi sil
+    delete_transfer: Transferi sil
+    confirm_delete: Bu işlem silinsin mi? Hesap bakiyen buna göre değişir.
+    confirm_delete_transfer: Transfer iki hesaptan da silinsin mi?
+    kind: İşlem türü
     kinds:
       expense: Gider
       income: Gelir
       transfer: Transfer
+    transfer_directions:
+      outbound: "%{account} hesabından çıktı"
+      inbound: "%{account} hesabına geldi"
+      unknown: "%{account}"
     amount: Tutar
     occurred_on: Tarih
     account: Hesap
+    transfer_account: Hedef hesap
     category: Kategori
-    note: Açıklama / Not (İsteğe bağlı)
-    note_placeholder: Market alışverişi, fatura, maaş vb.
-    save: İşlemi Kaydet
-    update: İşlemi Güncelle
-    empty_state: Kayıtlı bir finansal işlem bulunmuyor.
+    category_suggested: Notuna göre önerildi. İstersen değiştir.
+    note: Not (isteğe bağlı)
+    note_placeholder: Market alışverişi, kira, maaş
+    results: İşlem listesi
+    count:
+      one: "%{count} işlem"
+      other: "%{count} işlem"
+    today: Bugün
+    yesterday: Dün
+    day_format: "%-d %B %A"
+    day_format_with_year: "%-d %B %Y %A"
+    day_total: Günün toplamı
+    pages: İşlem sayfaları
+    empty_state: Henüz işlem yok. İlk gelir veya giderini ekleyince burada görünür.
+    empty_filtered: Bu filtrelere uyan işlem yok. Filtreleri azalt veya temizle.
     flash:
-      saved: İşlem başarıyla kaydedildi.
-      deleted: İşlem başarıyla silindi.
-    empty_filtered: Seçilen filtrelere uygun işlem bulunamadı.
-    export_csv: CSV Olarak Dışa Aktar
-    import_csv: CSV
-    tags: Etiketler
-    tags_placeholder: 'Örn: tatil, iş, düğün'
-    tags_hint: Birden çok etiketi virgülle ayırın. Mevcut etiketler yazarken önerilir.
-    savings_goal: Tasarruf Hedefine Bağla
+      saved: İşlem kaydedildi.
+      deleted: İşlem silindi.
+    export_csv: CSV indir
+    import_csv: CSV içe aktar
+    tags: Etiketler (isteğe bağlı)
+    tags_placeholder: tatil, iş, düğün
+    tags_hint: Birden çok etiketi virgülle ayır.
+    savings_goal: Birikim hedefi (isteğe bağlı)
     no_savings_goal: Hedefe bağlama
-    savings_goal_hint: Yalnızca tasarruf hesabına yapılan transferlerde kullanılabilir;
-      tutar hedef katkısı olarak kaydedilir.
+    savings_goal_hint: Birikim hesabına yaptığın transfer, seçtiğin hedefe katkı olarak da yazılır.
     filters:
-      search: Arama
-      search_placeholder: Notta ara...
+      title: Filtreler
+      active: Açık filtreler
+      remove: "%{name} filtresini kaldır"
+      search: Notlarda ara
+      search_placeholder: Notlarda ara
       type: Tür
       all_types: Tümü
-      income: Gelir
-      expense: Gider
-      transfer: Transfer
       account: Hesap
-      all_accounts: Tüm Hesaplar
+      all_accounts: Tüm hesaplar
       from: Başlangıç
       to: Bitiş
       categories: Kategoriler
-      select_category: Kategori Seç
       tag: Etiket
-      all_tags: Tüm Etiketler
-      apply: Uygula
-      clear: Filtreleri Temizle
+      all_tags: Tüm etiketler
+      apply: Sonuçları göster
+      clear: Filtreleri temizle
     recurrence:
-      legend: Tekrarlama
-      enable: Bu işlemi tekrarlayan olarak kaydet
-      hint: İlk işlem seçtiğiniz tarihte kaydedilir; sonraki işlemler planınıza göre
-        otomatik eklenir.
-      interval: Tekrarlama sıklığı
-      weekly: Her hafta
-      biweekly: İki haftada bir
-      monthly: Her ay
-      yearly: Her yıl
-      end_date: Bitiş tarihi (isteğe bağlı)
-      count: Toplam işlem sayısı (isteğe bağlı)
+      legend: Tekrar
+      enable: Bu işlem düzenli olarak tekrarlansın
+      hint: İlki seçtiğin tarihte kaydedilir, sonrakiler günü gelince kendiliğinden eklenir.
       badge: Tekrarlayan
-      badge_title: Tekrarlayan işlem
-      edit_hint: Bu işlem bir tekrar eden plana bağlıdır. Gelecek işlemleri değiştirmek
-        için planı yönetin.
+      edit_hint: Bu işlem tekrarlayan bir plandan geldi. Buradaki değişiklik yalnızca bu işlemi etkiler.
+      edit_plan: Planı düzenle
   accounts:
-    eyebrow: FİNANSAL TEMELLER
     title: Hesaplar
-    subtitle: Tüm banka, kredi kartı ve nakit bakiyelerinizi tek bir yerden yönetin.
-    new_title: Yeni Hesap Ekle
-    new_subtitle: Banka, kredi kartı veya nakit hesabı ekleyin.
-    edit_title: Hesabı Düzenle
-    edit_subtitle: Hesap adını veya başlangıç bakiyesini güncelleyin.
-    name: Hesap Adı
-    name_placeholder: 'Örn: Garanti Vadesiz, Nakit Cüzdan, Bonus Kart'
-    kind: Hesap Türü
+    add: Hesap ekle
+    new_title: Hesap ekle
+    edit_title: Hesabı düzenle
+    edit_named: "%{name} hesabını düzenle"
+    delete: Hesabı sil
+    confirm_delete: Bu hesap silinsin mi? İşlemi olan hesaplar silinemez, kullanımdan kaldırabilirsin.
+    name: Hesap adı
+    name_placeholder: Vadesiz hesap, cüzdan, kredi kartı
+    kind: Hesap türü
     kinds:
-      bank: Banka Hesabı
-      card: Kredi Kartı
-      cash: Nakit Cüzdan
-      savings: Birikim Hesabı
-    opening_balance: Açılış Bakiyesi
-    current_balance: Mevcut Bakiye
-    total_net_worth: Toplam Net Değer
-    net_worth_trend_aria: Son altı ay toplam net değer trendi
-    equivalent: karşılığı
-    excluded_no_rate: 'Kur girilmediği için hariç:'
-    balance_trend_aria: '%{name} son altı ay bakiye trendi'
-    save: Hesabı Kaydet
-    update: Hesabı Güncelle
-    empty_state: Kayıtlı bir hesap bulunmuyor.
-    add_first: İlk Hesabı Ekle
+      bank: Banka hesabı
+      card: Kredi kartı
+      cash: Nakit
+      savings: Birikim hesabı
+    currency: Para birimi
+    opening_balance: Açılış bakiyesi
+    opening_balance_hint: İlk işlemden önceki bakiye. Kredi kartı borcunu eksi yaz, örneğin -6500.
+    in_use: Hesap kullanımda
+    net_worth: Hesaplarının toplamı
+    net_worth_note: Kart borçların düşülmüş hali. Borçlar sayfasındaki krediler dahil değil.
+    net_worth_trend_aria: Son altı ayda hesap toplamının değişimi
+    excluded_no_rate: "%{names} için kur yok, toplama katılmadı."
+    groups:
+      money: Para hesapları
+      cards: Kredi kartları
+      closed: Kullanılmayan hesaplar
+    closed_hint: Toplama katılmaz.
+    owed: Güncel borç
+    change_this_month: "Bu ay %{amount}"
+    balance_trend_aria: "%{name}: son altı ayda bakiyenin değişimi"
+    empty_state: Henüz hesap yok. İşlem ekleyebilmek için önce bir banka hesabı, kart veya nakit ekle.
     flash:
-      saved: Hesap başarıyla kaydedildi.
-      deleted: Hesap başarıyla silindi.
-    currency: Hesap Para Birimi
+      saved: Hesap kaydedildi.
+      deleted: Hesap silindi.
   categories:
-    eyebrow: ORGANİZASYON
     title: Kategoriler
-    subtitle: Harcamalarınızı ve gelirlerinizi kategorize ederek düzenli tutun.
-    new_title: Yeni Kategori Ekle
-    new_subtitle: Harcama veya gelirlerinizi sınıflandırmak için yeni kategori tanımlayın.
-    edit_title: Kategoriyi Düzenle
-    edit_subtitle: Kategori adını, türünü veya renk rozetini değiştirin.
-    name: Kategori Adı
-    name_placeholder: 'Örn: Market, Kira, Maaş, Ulaşım'
-    kind: Kategori Türü
-    color: Renk Rozeti
-    parent_category: Üst Kategori
-    save: Kategoriyi Kaydet
-    update: Kategoriyi Güncelle
-    empty_state: Kayıtlı bir kategori bulunmuyor.
-    add_first: İlk Kategoriyi Ekle
+    add: Kategori ekle
+    new_title: Kategori ekle
+    edit_title: Kategoriyi düzenle
+    groups:
+      expense: Gider kategorileri
+      income: Gelir kategorileri
+      transfer: Transfer kategorileri
+    see_transactions: Bu kategorideki işlemleri gör
+    name: Kategori adı
+    name_placeholder: Market, kira, ulaşım
+    kind: Kategori türü
+    color: Renk
+    parent_category: Üst kategori (isteğe bağlı)
+    parent_hint: Bütçe ve raporlarda üst kategoriyle birlikte sayılır.
+    no_parent: Üst kategori yok
+    confirm_delete: "“%{name}” silinsin mi? İşlemleri kategorisiz kalır."
+    empty_state: Henüz kategori yok. Harcamalarının nereye gittiğini görmek için bir kategori ekle.
     flash:
-      saved: Kategori başarıyla kaydedildi.
-      deleted: Kategori başarıyla silindi.
+      saved: Kategori kaydedildi.
+      deleted: Kategori silindi.
   budgets:
-    eyebrow: AYLIK BÜTÇE PLANI
-    title: '%{month} Bütçesi'
-    actual_spending: 'Gerçekleşen Harcama:'
-    remaining: 'Kalan Bütçe:'
-    display_currency: Görüntüleme Para Birimi
-    planned_income: Planlanan Toplam Bütçe
-    planned_income_auto_note: Kategori bazlı harcama limitlerinin toplamından otomatik
-      olarak hesaplanır.
-    category_limits: Kategori Bazlı Harcama Limitleri
-    category_limits_desc: Her gider kategorisi için bu ay hedeflenen harcama miktarını
-      belirleyin.
-    parent_category: Ana Kategori
-    sub_category: Alt Kategori
-    current_month_spent: 'Bu ayki harcama: %{amount}'
-    total_allocated: 'Toplam Planlanan Limit:'
-    save: Bütçeyi Kaydet
-    back_to_dashboard: Genel Bakışa Dön
-    copy_previous_prompt: Bu ay için henüz bütçe planı yok.
-    copy_previous_hint: Bir önceki ayın kategori limitlerini ve planlanan gelirini
-      kopyalayabilirsiniz.
-    copy_previous: Önceki Aydan Kopyala
+    title: '%{month} bütçesi'
+    month_nav: Ay değiştir
+    previous_month: 'Önceki ay: %{month}'
+    next_month: 'Sonraki ay: %{month}'
+    this_month: Bu aya dön
+    left: Kalan
+    over: Aşılan
+    limits_total: Limitlerin toplamı
+    spent: Harcanan
+    planned_income: Planlanan gelir
+    planned_income_hint: 'Geçen ay gelirin: %{amount}'
+    planned_income_help: Bu ay eline geçmesini beklediğin toplam tutar.
+    summary: Ay özeti
+    used: 'Limitlerin %%%{percent} kadarı kullanıldı'
+    start_title: Bu ayın bütçesi boş
+    start_desc: Hazır bir başlangıç seç ya da aşağıdan limitleri kendin yaz.
+    copy_previous: Önceki bütçeyi kopyala
+    limits_title: Kategori limitleri
+    limits_desc: Limit istemediğin kategoriyi boş bırak. Alt kategorinin limiti üst kategorinin limitine dahildir.
+    no_limit: Limit yok
+    fill_previous: Boşları geçen ayın harcamasıyla doldur
+    previous_spent: 'Geçen ay %{amount}'
+    current_spent: 'Bu ay %{amount}'
+    category_over: Aşıldı
+    no_categories: Limit koymak için önce bir gider kategorisi ekle.
+    add_category: Kategori ekle
+    unallocated: Dağıtılmamış
+    overallocated: Gelirden fazla
+    save: Bütçeyi kaydet
+    tools_title: Şablonlar
+    display_currency: Para birimi
+    display_currency_desc: Toplamlar bu para birimiyle gösterilir. Yazdığın limitler dönüştürülmez.
+    change_currency: Para birimini değiştir
+    save_error: 'Bütçe kaydedilmedi. Tutarlar 0 veya daha büyük bir sayı olmalı.'
     flash:
-      saved: Bütçe başarıyla kaydedildi.
-      currency_changed: Görüntüleme para birimi %{currency} olarak değiştirildi. Tutarlar
-        dönüştürülmedi.
-      invalid_currency: Lütfen desteklenen bir para birimi seçin.
+      saved: Bütçe kaydedildi.
+      copied: Önceki bütçe kopyalandı. Tutarları gözden geçir.
+      no_previous: Kopyalanacak önceki bir bütçe yok.
+      currency_changed: Para birimi %{currency} olarak değiştirildi. Limitler dönüştürülmedi.
+      invalid_currency: Desteklenen bir para birimi seç.
     year:
-      eyebrow: YILLIK BÜTÇE PLANI
-      monthly_summary: Aylık Özet
-      monthly_summary_desc: Her ay için planlanan ve gerçekleşen gelir/gider karşılaştırması
-      planned_income: Planlanan Gelir
-      actual_income: Gerçekleşen Gelir
-      planned_expense: Planlanan Harcama
-      actual_expense: Gerçekleşen Harcama
+      title: '%{year} planı'
+      year_nav: Yıl değiştir
+      summary: Yıl özeti
+      monthly_summary: Ay ay plan ve gerçekleşen
+      monthly_summary_desc: Bir aya dokunarak bütçesini aç.
+      planned_income: Planlanan gelir
+      actual_income: Gelir
+      planned_expense: Limit
+      actual_expense: Harcama
       net: Net
       status: Durum
-      on_track: Yolda
+      on_track: Limitte
       over: Aşıldı
+      no_budget: Bütçe yok
+      add_plan: Bütçe yap
       total: Toplam
-      total_income: 'Toplam Gelir:'
-      total_expense: 'Toplam Gider:'
-      add_plan: Plan Ekle
-      cashflow_chart: 12 Aylık Nakit Akışı
-      cashflow_chart_desc: Gelir ve gider karşılaştırma grafiği
-      chart_aria_label: 12 ayın gelir ve gider tablosu
-      category_comparison: Kategori Bazlı Yıllık Karşılaştırma
-      category_comparison_desc: Yıllık planlanan harcama limitleri ve gerçekleşen
-        harcamalar
-      unlimited: Limitsiz
-      no_data: Bu yıl için henüz veri bulunmuyor.
-      table_aria_label: Yıllık bütçe özeti tablosu
+      chart_empty: Bu yıl için henüz işlem yok. İşlem ekledikçe aylar burada dolar.
+      month_summary: '%{month}: gelir %{income}, harcama %{expense}'
+      category_comparison: Kategoriler
+      category_comparison_desc: Yıl boyunca koyduğun limitler ve harcaman
+      spent_of: '%{spent} / %{planned}'
+      unlimited: limit yok
       month: Ay
   savings_goals:
-    eyebrow: FİNANSAL PLANLAMA
-    title: Tasarruf Hedefleri
-    subtitle: Geleceğiniz için belirlediğiniz birikim ve tasarruf hedefleri.
-    new_title: Yeni Tasarruf Hedefi
-    new_subtitle: Ulaşmak istediğiniz birikim hedefini ve aylık katkı tutarını belirleyin.
-    edit_title: Hedefi Düzenle
-    edit_subtitle: Tasarruf hedefinize ait tutar ve süre detaylarını güncelleyin.
-    name: Hedef Adı
-    name_placeholder: 'Örn: Acil Durum Fonu, Tatil Birikimi, Yeni Araba'
-    target_amount: Hedeflenen Tutar
-    starting_amount: Başlangıç Tutarı (Varsa)
-    monthly_contribution: Planlanan Aylık Katkı Tutarı
-    target_date: Hedef Tarihi (İsteğe bağlı)
+    title: Hedefler
+    subtitle: Ne kadar biriktirdiğini ve tarihe yetişmek için ayda ne gerektiğini gör.
+    add: Hedef ekle
+    new_title: Yeni hedef
+    edit_title: Hedefi düzenle
+    name: Hedefin adı
+    name_placeholder: 'Örn. acil durum fonu'
+    target_amount: Hedef tutar (%{currency})
+    starting_amount: Şimdiye kadar biriken (%{currency})
+    monthly_contribution: Aylık katkı planın (%{currency})
+    target_date: Hedef tarihi
+    target_date_hint: Tarih verirsen ayda ne kadar gerektiğini hesaplarız.
     status: Durum
     statuses:
       active: Aktif
       paused: Durduruldu
       completed: Tamamlandı
       archived: Arşivlendi
-    progress_aria_label: 'Hedef tamamlama: %%%{percent}'
-    save: Hedefi Kaydet
-    update: Hedefi Güncelle
-    monthly_contrib_label: 'Aylık Katkı:'
-    estimated_time: 'Tahmini süre: ~%{months} ay'
-    no_target_date: Hedef tarihi belirlenmedi
-    empty_state: Kayıtlı bir tasarruf hedefi bulunmuyor.
+    save: Hedefi kaydet
+    saved_of: '%{saved} / %{target}'
+    progress: '%{name}: %%%{percent} tamamlandı'
+    remaining: Kalan
+    reached: Hedefe ulaştın
+    due: Hedef tarihi
+    due_passed: Hedef tarihi geçti
+    no_due: Tarih yok
+    required: Ayda gereken
+    planned: Aylık planın
+    saved: Biriken
+    plan_enough: Planın hedef tarihine yetişiyor.
+    plan_short: 'Tarihe yetişmek için planına ayda %{amount} ekle.'
+    estimated:
+      one: Bu planla yaklaşık 1 ay sürer.
+      other: Bu planla yaklaşık %{count} ay sürer.
+    no_plan: Hedef tarihi ya da aylık katkı eklersen ne kadar süreceğini görürsün.
+    quick_amount: '%{name} için katkı tutarı'
+    empty_state: Henüz bir hedefin yok. Bir tutar ve tarih belirle, ayda ne kadar ayırman gerektiğini söyleyelim.
+    confirm_delete: Bu hedef ve katkı geçmişi silinsin mi? Bu işlem geri alınamaz.
     flash:
-      saved: Tasarruf hedefi başarıyla kaydedildi.
-      deleted: Tasarruf hedefi başarıyla silindi.
-    add_contribution: Katkı Ekle
-    add_contribution_note: Mevcut bir tasarruf transferini seçebilir veya bağımsız
-      katkı ekleyebilirsiniz.
-    contribution_amount: Katkı tutarı
+      saved: Hedef kaydedildi.
+      deleted: Hedef silindi.
+    add_contribution: Katkı ekle
+    add_contribution_note: Birikim hesabına yaptığın bir transferi bağlayabilir ya da yalnızca tutar yazabilirsin.
+    contribution_amount: Tutar (%{currency})
     contributed_on: Tarih
-    linked_transfer: Bağlantılı transfer
+    note: Not
+    linked_transfer: Bağlı transfer
     no_linked_transfer: Transfer bağlama
-    details: Detaylar
-    detail_subtitle: Hedef katkılarını ve bağlantılı tasarruf transferlerini inceleyin.
-    contribution_history: Katkı Geçmişi
-    contribution_history_note: Bağlantılı transferler gider olarak sayılmaz.
-    no_contributions: Henüz katkı kaydı bulunmuyor.
-    back: Hedeflere Dön
+    contribution_history: Katkı geçmişi
+    no_contributions: Henüz katkı yok. İlk tutarı ekleyerek başla.
   purchase_plans:
-    eyebrow: FİNANSAL PLANLAMA
-    title: Satın Alma Planları
-    subtitle: Büyük harcamaları bütçenizi zorlamadan, güvenle planlayın.
-    new_title: Yeni Satın Alma Planı
-    new_subtitle: Almayı düşündüğünüz ürün veya hizmetin finansal fizibilitesini değerlendirin.
-    edit_title: Planı Düzenle
-    edit_subtitle: Satın alma planına ait fiyat, peşinat veya taksit bilgilerini güncelleyin.
-    name: Satın Alma Adı
-    name_placeholder: 'Örn: Yeni Bilgisayar, Ev Eşyası, Tatil Paketi'
-    price: Toplam Fiyat
-    down_payment: Peşinat Tutarı
-    down_payment_label: 'Peşinat:'
-    monthly_cost: Aylık Taksit / Ödeme Tutarı
-    monthly_cost_label: 'Aylık Taksit:'
-    planned_on: Hedeflenen Satın Alma Tarihi
-    planned_on_label: 'Hedef Tarihi:'
-    save: Planı Değerlendir ve Kaydet
-    update: Planı Güncelle
-    status_comfortable: Uygun (Rahatça Alınabilir)
-    status_plan: Plan Yapılmalı
-    status_defer: Ertelenmeli
-    empty_state: Kayıtlı bir satın alma planı bulunmuyor.
+    title: Satın alma planları
+    subtitle: Almadan önce sor; gelirine, giderine ve birikimine göre yanıtlayalım.
+    add: Plan ekle
+    new_title: Ne almak istiyorsun?
+    edit_title: Planı düzenle
+    name: Ne alacaksın?
+    name_placeholder: 'Örn. yeni bilgisayar'
+    price: Fiyat (%{currency})
+    down_payment: Peşinat (%{currency})
+    down_payment_hint: Taksitli seçenekler bu peşinatla hesaplanır.
+    planned_on: Ne zaman?
+    savings_goal: Bu iş için biriktirdiğin hedef
+    no_savings_goal: Hedef yok
+    notes: Notlar
+    save: Alabilir miyim?
+    update: Planı kaydet
+    status_comfortable: Rahat
+    status_plan: Planla
+    status_defer: Bekle
+    empty_state: Henüz bir planın yok. Almayı düşündüğün bir şeyi ve fiyatını yaz, alıp alamayacağını hemen gör.
+    confirm_delete: Bu plan silinsin mi? Bu işlem geri alınamaz.
     flash:
-      saved: Satın alma planı başarıyla kaydedildi.
-      deleted: Satın alma planı başarıyla silindi.
-    show_subtitle: Farklı ödeme senaryolarını karşılaştırın ve satın alma kararınızı
-      verin.
-    linked_goal: 'Hedef:'
-    back: Planlara Dön
-    inputs_title: Hesaplama Girdileri
-    inputs_desc: Değerleri değiştirin, senaryolar anlık olarak güncellenir.
-    save_inputs: Planı Güncelle
-    monthly_payment: Aylık Ödeme
-    safety_buffer: Sonraki Güvenlik Marjı
-    free_cash_after: Sonraki Aylık Boş Nakit
-    uses_goal: Birikim hedefi kullanılır
-    scenarios_title: Senaryo Karşılaştırması
-    scenarios_desc: Peşin, taksit ve birikim hedefi kullanımı yan yana.
-    assumptions_title: Varsayımlar ve Girdiler
-    assumptions_desc: Tüm hesaplamalar şu verilere dayanır (son 3 ay).
-    assum_income: Aylık Gelir
-    assum_expenses: Aylık Gider
-    assum_goal_contrib: Aktif Hedef Katkıları
-    assum_free_cash: Aylık Boş Nakit
-    assum_available_cash: Kullanılabilir Nakit
-    convert_title: Satın Alma İşlemine Dönüştür
-    convert_desc: Bu planı gerçekleşen bir işlem olarak kaydedin.
-    select_account: Hesap Seçin
+      saved: Plan kaydedildi.
+      deleted: Plan silindi.
+      converted: Satın alma işlem olarak kaydedildi.
+      convert_invalid: Geçerli bir hesap ve kategori seç.
+    verdict:
+      cash: Evet, peşin alabilirsin.
+      savings_goal: Evet, birikiminle alabilirsin.
+      installment: 'Evet, %{count} taksitle alabilirsin.'
+      defer: Şimdilik beklemen daha iyi.
+    reason:
+      cash: 'Ödedikten ve bir aylık giderini ayırdıktan sonra %{buffer} kalır.'
+      installment: 'Ayda %{monthly} ödersin; her ay elinde %{free} kalır.'
+      defer: Hiçbir ödeme seçeneği sana bir aylık gider kadar güvence bırakmıyor ya da aylık artanını aşıyor.
+      wait:
+        one: Aylık artanını biriktirirsen yaklaşık 1 ay sonra peşin alabilirsin.
+        other: Aylık artanını biriktirirsen yaklaşık %{count} ay sonra peşin alabilirsin.
+      no_surplus: Her ay elinde para kalmadığı için beklemek tek başına yetmez; önce giderlerini azaltman gerekiyor.
+    short_verdict:
+      cash: Peşin alabilirsin
+      savings_goal: Birikiminle alabilirsin
+      installment: '%{count} taksitle alabilirsin'
+      defer: Şimdilik bekle
+    save_inputs: Bu tutarları kaydet
+    scenarios_title: Ödeme seçenekleri
+    scenarios_desc: Tutarları değiştirdiğinde seçenekler hemen güncellenir.
+    scenario: Seçenek
+    verdict_column: Sonuç
+    recommended: Önerilen
+    pay_now: Şimdi ödenen
+    monthly_payment: Aylık ödeme
+    safety_buffer: Gider ayrılınca kalan
+    free_cash_after: Aylık artan
+    uses_goal: 'Hedefinden %{amount} kullanılır'
+    assumptions_title: Bu sonuç neye dayanıyor?
+    assumptions_desc: Gelir ve gider, son aylardaki işlemlerinin ortalamasıdır.
+    assum_income: Aylık gelir
+    assum_expenses: Aylık gider
+    assum_goal_contrib: Hedeflere ayrılan
+    assum_free_cash: Her ay artan
+    assum_available_cash: Hesaplarındaki para
+    assum_goal_saved: Bağlı hedefte biriken
+    convert_title: Satın aldın mı?
+    convert_desc: 'Tam fiyatı (%{amount}) tek bir gider olarak kaydederiz.'
+    select_account: Hesap seç
     no_category: Kategorisiz
-    assum_goal_remaining: Hedef Kalan Tutar
-    convert_account: Ödeme Yapılan Hesap
-    convert_category: Kategori (opsiyonel)
-    convert_button: İşleme Dönüştür
+    convert_account: Ödediğin hesap
+    convert_category: Kategori
+    convert_date: Tarih
+    convert_button: Gider olarak kaydet
   onboarding:
-    eyebrow: İLK KURULUM SİHİRBAZI
-    title: Finans Modülüne Hoş Geldiniz
-    subtitle: Finansal yolculuğunuzu birkaç kısa adımda kişiselleştirin.
-    skip_wizard: Sihirbazı Atla (Doğrudan Başla)
-    skip_step: Bu Adımı Atla
-    step_indicator: Adım %{current} / %{total}
-    completed_notice: Tebrikler! Finans modülü kurulumunuz tamamlandı.
-    skipped_notice: Kurulum atlandı. İstediğiniz zaman bütçe ve kategorilerinizi düzenleyebilirsiniz.
-    next_step: Sonraki Adım →
-    prev_step: ← Önceki Adım
-    finish: Kurulumu Tamamla ve Başla ✓
-    steps:
-      step1_title: 1. Temel Bilgiler
-      step1_desc: Kullanmak istediğiniz para birimini ve aylık net gelir beklentinizi
-        belirleyin.
-      currency_label: Para Birimi
-      income_label: Aylık Beklenen Net Gelir
-      income_hint: Düzensiz geliriniz varsa tahmini ortalama bir tutar girebilirsiniz.
-      step2_title: 2. Hesaplar (İsteğe Bağlı)
-      step2_desc: Nakit, banka ve birikim hesaplarınızı başlangıç bakiyeleriyle ekleyin.
-      account_name: Hesap Adı
-      account_kind: Hesap Türü
-      account_balance: Açılış Bakiyesi
-      add_account_btn: + Yeni Hesap Ekle
-      remove_account: Kaldır
-      kinds:
-        cash: Nakit / Cüzdan
-        bank: Banka Hesabı
-        card: Kredi Kartı
-        savings: Birikim Hesabı
-      step3_title: 3. Harcama ve Gelir Kategorileri
-      step3_desc: Hazır kategorilerinizi inceleyin, istemediklerinizi çıkarın veya
-        yenilerini ekleyin.
-      expense_cats: Gider Kategorileri
-      income_cats: Gelir Kategorileri
-      add_custom_cat: + Yeni Kategori Ekle
-      step4_title: 4. Aylık Bütçe Limitleri (%{month})
-      step4_desc: Bu ay için kategorilere ayırmak istediğiniz harcama limitlerini
-        belirleyin.
-      budget_income_summary: 'Planlanan Gelir:'
-      budget_expense_summary: 'Toplam Planlanan Gider:'
-      budget_remaining_summary: 'Kalan Serbest Nakit:'
-      category_header: Kategori
-      limit_header: Aylık Limit
-      step5_title: 5. Birikim Hedefi (İsteğe Bağlı)
-      step5_desc: Kendinize ilk tasarruf hedefinizi koyun ve ilerlemenizi takip edin.
-      goal_name_label: Hedef Adı
-      goal_name_placeholder: 'Örn: Acil Durum Fonu, Yeni Bilgisayar, Tatil'
-      goal_target_label: Hedeflenen Tutar
-      goal_starting_label: Başlangıç Tutarı (Varsa)
-      goal_monthly_label: Aylık Katkı Tutarı
-      goal_date_label: Hedef Tarihi (İsteğe bağlı)
-      estimated_months_preview: 'Tahmini Tamamlanma:'
+    title: Kurulum
+    subtitle: Üç kısa adım. Boş bıraktıklarını sonra da ekleyebilirsin.
+    skip: Kurulumu atla
+    completed_notice: Kurulum tamamlandı. İlk işlemini ekleyebilirsin.
+    skipped_notice: Kurulum atlandı. Hesaplarını ve bütçeni istediğin zaman ekleyebilirsin.
+    step_progress: Adım {current} / {total}
+    next_step: Devam et
+    prev_step: Geri
+    finish: Kurulumu tamamla
+    basics_title: Para birimi ve gelir
+    basics_note: Ay sonuna kadar ne kadar harcayabileceğin bunlardan hesaplanır.
+    currency: Para birimi
+    income: Aylık net gelir
+    income_hint: Gelirin değişkense ortalama bir tutar yaz. Şimdilik boş bırakabilirsin.
+    accounts_title: Hesapların
+    accounts_note: Paranın durduğu yerleri bugünkü bakiyeleriyle ekle. Adını boş bıraktığın satır kaydedilmez.
+    account_name: Hesap adı
+    account_kind: Tür
+    account_balance: Bugünkü bakiye
+    card_hint: Kredi kartı borcunu eksiyle yaz, örneğin -2500.
+    add_account: Hesap ekle
+    remove_account: Hesabı kaldır
+    kinds:
+      cash: Nakit
+      bank: Banka hesabı
+      card: Kredi kartı
+      savings: Birikim hesabı
+    limits_title: Aylık limitler
+    limits_note: İsteğe bağlı. Yalnızca takip etmek istediğin kategorilere aylık limit koy.
+    limits_total: Limitlerin toplamı {total}, aylık gelirin {income}.
   subscriptions:
-    eyebrow: DÜZENLİ GİDERLER
-    title: Abonelik Takibi
-    subtitle: Tekrarlayan servislerinizi, yenilemeleri ve toplam maliyeti tek yerde
-      yönetin.
-    new_title: Yeni Abonelik
-    new_subtitle: Manuel ekleyin veya mevcut bir tekrarlayan işleme bağlayın.
-    edit_title: Aboneliği Düzenle
-    add: Abonelik Ekle
-    name: Abonelik adı
-    name_placeholder: Netflix, spor salonu…
+    title: Abonelikler
+    add: Abonelik ekle
+    new_title: Abonelik ekle
+    edit_title: Aboneliği düzenle
+    delete: Aboneliği sil
+    confirm_delete: Bu abonelik silinsin mi? Eklediğin işlemler kalır.
+    name: Ad
+    name_placeholder: Müzik, spor salonu
     amount: Tutar
-    billing_interval: Yenileme sıklığı
+    billing_interval: Ne sıklıkla ödüyorsun
     intervals:
-      monthly: Aylık
-      yearly: Yıllık
-    renewal_on: Sonraki yenileme
-    last_used_on: Son kullanım
-    link_recurring: Tekrarlayan işleme bağla
-    no_link: Bağlantı yok
-    active_subscription: Aktif abonelik
-    save: Aboneliği Kaydet
+      monthly: Her ay
+      yearly: Her yıl
+    per:
+      monthly: ayda
+      yearly: yılda
+    renewal_on: Yenilenme tarihi
+    renewal_hint: Sonraki tarihler buna göre hesaplanır.
+    last_used_on: Son kullandığın tarih (isteğe bağlı)
+    last_used_hint: Uzun süre kullanmadıklarını hatırlatmak için.
+    link_recurring: Tekrarlayan işlem (isteğe bağlı)
+    link_hint: Bu ödeme zaten tekrarlayan işlemlerindeyse seç, iki kez sayılmasın.
+    no_link: Bağlı değil
+    active_subscription: Abonelik sürüyor
+    next_up: Sıradaki
     monthly_total: Aylık toplam
     yearly_total: Yıllık toplam
-    upcoming_renewal: Yaklaşan yenileme
-    next_14_days: Önümüzdeki 14 gün
-    upcoming_renewals_title: Yaklaşan Yenilemeler
-    upcoming_renewals_desc: Önümüzdeki 14 gün içinde yenilenecek abonelikler.
-    list_title: Abonelikler
-    list_desc: Yüksek maliyetli veya uzun süredir kullanılmayan servisler incelenmek
-      üzere işaretlenir.
+    active_title: Yenilenme sırasıyla
+    inactive_title: Sürmeyenler
     review: Gözden geçir
-    inactive: Pasif
+    review_hint: 60 gündür kullanmadığın veya ayda 1.000 ve üzeri tutanlar işaretli.
     linked_recurring: Tekrarlayan işleme bağlı
-    manual_entry: Manuel kayıt
-    last_used_prefix: 'Son kullanım:'
-    empty_state: Henüz abonelik eklenmedi.
-    add_first: İlk Aboneliği Ekle
-    confirm_delete: Bu aboneliği silmek istiyor musunuz?
-    flash:
-      saved: Abonelik başarıyla kaydedildi.
-      deleted: Abonelik başarıyla silindi.
+    last_used: "Son kullanım %{date}"
+    no_renewal: Yenilenme tarihi yok
+    empty_state: Henüz abonelik yok. Eklersen ayda ve yılda ne ödediğini ve sıradaki yenilemeyi görürsün.
   debts:
-    eyebrow: BORÇ YÖNETİMİ
-    title: Borçlar ve Taksitler
-    subtitle: Ödeme planınızı, kalan bakiyeyi ve kapanış tarihlerini takip edin.
-    new_title: Yeni Borç
-    edit_title: Borcu Düzenle
-    add: Borç Ekle
-    name: Borç adı
-    total_amount: Toplam tutar
-    remaining_balance: Kalan bakiye
-    interest_rate: Faiz oranı (%)
-    monthly_payment: Aylık ödeme
+    title: Borçlar
+    add: Borç ekle
+    new_title: Borç ekle
+    edit_title: Borcu düzenle
+    edit_named: "%{name} borcunu düzenle"
+    delete: Borcu sil
+    confirm_delete: Bu borç ve ödeme kayıtları silinsin mi? Bu geri alınamaz.
+    name: Ad
+    name_placeholder: İhtiyaç kredisi
+    total_amount: Toplam borç
+    remaining_balance: Kalan borç
+    remaining_hint: Henüz ödeme yapmadıysan boş bırak.
+    interest_rate: Faiz oranı, % (isteğe bağlı)
+    interest: Faiz oranı (%)
+    monthly_payment: Aylık taksit
     remaining_installments: Kalan taksit
-    next_payment: Sonraki ödeme
-    save: Kaydet
-    total_debt_load: Toplam borç yükü
-    upcoming_payment: Yaklaşan ödeme
-    next_30_days: Önümüzdeki 30 gün
-    payment_schedule_title: Ödeme Takvimi
-    payment_schedule_desc: Yaklaşan taksitler ve kalan borçlar.
-    approaching: Yaklaşıyor
-    remaining_installments_label: taksit
-    estimated_payoff: 'Tahmini kapanış:'
-    record_payment: Ödeme Kaydet
-    empty_state: Henüz borç kaydı yok.
-    confirm_delete: Bu borcu silmek istediğinizden emin misiniz?
-    flash:
-      saved: Borç başarıyla kaydedildi.
-      deleted: Borç başarıyla silindi.
+    next_payment: Sıradaki ödeme
+    no_date: Tarih girilmedi
+    still_open: Bu borç sürüyor
+    total_left: Toplam kalan borç
+    monthly_total: Aylık taksitler
+    left: Kalan
+    paid_of: "%{total} borcun %{paid} kadarı ödendi"
+    paid_percent: "yüzde %{percent} ödendi"
+    payoff: Bitiş
+    pay_note: Ödeme kaydetmek kalan borcu düşürür. Hesabından çıkan parayı ayrıca işlem olarak ekle.
+    pay_amount: Ödeme tutarı
+    pay_date: Ödeme tarihi
+    record_payment: Ödemeyi kaydet
+    closed_title: Kapanan borçlar
+    empty_state: Kayıtlı borç yok. Kredi veya taksit eklersen kalan tutarı ve sıradaki ödemeyi burada görürsün.
   budget_templates:
-    eyebrow: TEKRAR KULLANILABİLİR PLANLAR
-    title: Bütçe Şablonları
-    subtitle: Hazır dağılımları kullanın, kendi aylık planlarınızı kaydedin ve zamanla
-      güncel tutun.
-    back_to_budget: Bu Ayın Bütçesine Dön
-    library_title: Şablon Kütüphanesi
-    library_desc: Hazır şablonlar korunur; özel şablonlarınızın adını, içeriğini ve
-      kullanımını yönetebilirsiniz.
-    predefined_badge: Hazır şablon
-    custom_badge: Özel şablon
+    title: Bütçe şablonları
+    subtitle: Bir ayın limitlerini sakla, sonraki aylarda tek dokunuşla kullan.
+    create_from_month: Bu ayın bütçesini aç
+    predefined_badge: Hazır
+    custom_badge: Senin
+    total: Toplam %{amount}
+    apply_to: '%{month} için uygula'
+    edit: Adını veya limitlerini değiştir
     template_name: Şablon adı
-    rename: Yeniden Adlandır
-    source_month: Kaynak ay
-    update_from_month: Bu Aydan Güncelle
-    confirm_delete: Bu şablonu silmek istediğinizden emin misiniz?
-    templates_title: Şablonlarla Başlayın
-    templates_desc: Hazır dağılımları boş bir aya uygulayın veya bu ayın planını tekrar
-      kullanmak üzere kaydedin.
-    manage_templates: Şablonları Yönet
-    select_template: Uygulanacak şablon
-    apply_template: Şablonu Uygula
-    allocations_exist: Mevcut tahsisler korunuyor. Şablon uygulamak için boş bir ay
-      açın.
-    save_as_template_label: Bu ayı özel şablon olarak kaydet
-    save_as_template_placeholder: Örn. Yaz tatili bütçesi
-    save_template: Şablonu Kaydet
-    copy_previous_prompt: Bu ay için henüz bütçe planı yok.
-    copy_previous_hint: Bir önceki ayın kategori limitlerini ve planlanan gelirini
-      kopyalayabilirsiniz.
-    copy_previous: Önceki Aydan Kopyala
+    rename: Adı kaydet
+    source_month: Limitlerin alınacağı ay
+    update_from_month: Limitleri bu aydan al
+    confirm_delete: Bu şablon silinsin mi? Bu işlem geri alınamaz.
+    manage_templates: Şablonları yönet
+    select_template: Şablon
+    apply_template: Şablonu uygula
+    save_as_template_label: Bu ayın kayıtlı limitlerini şablon olarak sakla
+    save_as_template_placeholder: Örn. yaz ayları
+    save_template: Şablonu kaydet
   import:
-    csv_eyebrow: CSV İÇE AKTARMA
-    upload_title: İşlemleri İçe Aktar
-    upload_subtitle: Dosyanızı yükleyin; sütunları eşleyip işlemleri onaylamadan önce
-      kontrol edin.
+    title: CSV içe aktar
+    steps_label: İçe aktarma adımları
+    steps:
+      upload: Dosya seç
+      map: Sütunları eşle
+      check: Kontrol et
+    upload_subtitle: Bankandan indirdiğin dosyayı yükle. Onaylamadan hiçbir işlem eklenmez.
     csv_file: CSV dosyası
-    csv_hint: Başlık satırı olan, en fazla 2 MB CSV dosyası yükleyin.
+    csv_hint: İlk satırında sütun adları olan, en fazla 2 MB bir dosya seç.
     select_account: İşlemlerin ekleneceği hesap
-    select_account_placeholder: Hesap seçin
-    map_columns: Sütunları Eşle
-    map_eyebrow: CSV İÇE AKTARMA · 2 / 3
-    map_title: Sütunları Eşle
-    map_subtitle: Dosyanızdaki her alanın hangi işlem bilgisine karşılık geldiğini
-      seçin.
+    select_account_placeholder: Hesap seç
+    continue: Devam et
+    map_subtitle: Dosyandaki hangi sütunun hangi bilgiyi taşıdığını seç.
     field_date: Tarih
     field_amount: Tutar
     field_type: Tür
     field_category: Kategori
     field_note: Not
+    type_hint: "Gelir veya gider yazan sütun. Yoksa boş bırak: eksi tutarlar gider, diğerleri gelir olur. Hiç eksi tutar yoksa hepsi gider olur."
     optional: (isteğe bağlı)
-    select_column: Sütun seçin
-    show_preview: Önizlemeyi Göster
-    upload_different: Farklı Dosya Yükle
-    preview_eyebrow: CSV İÇE AKTARMA · 3 / 3
-    preview_title: İçe Aktarmayı Kontrol Et
-    preview_subtitle: Hazır satırlar eklenecek; yinelenenler atlanacak, hatalı satırlar
-      eklenmeyecek.
-    row: Satır
-    status: Durum
-    status_ready: Hazır
-    status_duplicate: Yinelenen
-    confirm_import: İçe Aktarmayı Onayla
-    back_to_mapping: Eşlemeye Dön
-    summary_eyebrow: CSV İÇE AKTARMA
-    summary_title: İçe Aktarma Tamamlandı
-    summary_subtitle: İçe aktarma sonucunuz aşağıda.
-    created: oluşturuldu
-    skipped_duplicates: yinelenen atlandı
-    errors: hatalı satır
-    back_to_transactions: İşlemlere Dön
-    import_another: Başka CSV İçe Aktar
+    select_column: Sütun seç
+    no_column: Bu dosyada yok
+    upload_different: Başka dosya seç
+    check_subtitle: "Hazır satırlar %{account} hesabına eklenecek."
+    ready: Hazır
+    ready_hint: Onayladığında bunlar eklenecek.
+    duplicates: Zaten kayıtlı
+    duplicates_hint: Aynı tarih, tutar ve notla bir işlem var, bu yüzden atlanacak.
+    failed: Hatalı
+    failed_hint: Bu satırlar eklenmez. Dosyada düzeltip yeniden yükleyebilirsin.
+    nothing_ready: Eklenecek satır yok. Sütun eşlemesini kontrol et veya başka bir dosya seç.
+    change_mapping: Sütun eşlemesini değiştir
+    check_again: Yeniden kontrol et
+    line: "Satır %{number}"
+    more_rows:
+      one: "%{count} satır daha var."
+      other: "%{count} satır daha var."
+    confirm:
+      one: "%{count} işlemi içe aktar"
+      other: "%{count} işlemi içe aktar"
+    done_title: İçe aktarma tamamlandı
+    done:
+      one: "%{account} hesabına %{count} işlem eklendi."
+      other: "%{account} hesabına %{count} işlem eklendi."
+    created: Eklenen
+    see_transactions: İşlemleri gör
+    import_another: Başka dosya aktar
   quick_add:
-    open: Hızlı işlem ekle
-    close: Hızlı işlem penceresini kapat
-    eyebrow: HIZLI EKLE
+    open: İşlem ekle
+    close: Pencereyi kapat
     title: Yeni işlem
-    swipe_hint: Kaydırarak seç
-    more: Not, tarih veya hesap ekle
+    to_account: Hedef hesap
+    choose_account: Hesap seç
     save: İşlemi kaydet
+    no_account: İşlem ekleyebilmek için önce bir hesap oluştur.
+    add_account: Hesap ekle
+    full_form: Tekrar, etiket ve hedef ekle
   spending_report:
-    eyebrow: HARCAMA ANALİZİ
-    title: Kategori Harcama Raporu
-    subtitle: Harcamalarınızı kategori bazında inceleyin ve dönemleri karşılaştırın.
-    period_aria: Rapor dönemi seçimi
+    title: Harcama analizi
+    subtitle: Paran nereye gidiyor ve önceki döneme göre ne değişti?
+    period_aria: Rapor dönemi
     from: Başlangıç
     to: Bitiş
-    apply: Raporu Güncelle
-    this_month: Bu Ay
+    apply: Raporu güncelle
+    presets: Hazır dönemler
+    this_month: Bu ay
+    last_month: Geçen ay
+    last_three_months: Son 3 ay
+    this_year: Bu yıl
     summary_aria: Harcama özeti
-    current: Seçili Dönem
-    previous: Önceki Dönem
-    change: Dönem Değişimi
-    no_comparison: Karşılaştırılacak önceki harcama yok
-    distribution: Kategori Dağılımı
-    distribution_note: Bir kategoriyi seçerek alt kategorilerini görüntüleyin.
-    donut_aria: Kategori bazında harcama dağılımı
-    chart_caption: Her dilim seçili dönemdeki kategori harcamasını gösterir.
-    legend_aria: Kategori grafiği açıklaması
-    top_five: En Çok Harcama Yapılan 5 Kategori
-    comparison_note: Seçili dönem ve önceki eşit uzunluktaki dönem
-    table_caption: Kategori bazında dönem harcamaları
-    category: Kategori
-    select_category: Bir kategori seçin
-    select_category_note: Alt kategori dağılımını görmek için grafik dilimlerinden
-      veya listeden bir kategori seçin.
-    empty: Bu dönem için kategorilendirilmiş bir harcama bulunmuyor.
-    add_transaction: Harcama Ekle
+    current: Bu dönemde harcanan
+    previous: Önceki dönem
+    change: Fark
+    more: '%{amount} daha fazla'
+    less: '%{amount} daha az'
+    same: Değişmedi
+    percent: '%%%{percent}'
+    new_category: Yeni
+    no_comparison: Önceki dönemde harcama yok
+    unfinished: Bu dönem henüz bitmedi; fark dönem sonuna kadar değişir.
+    ranking: En çok harcadığın kategoriler
+    ranking_note: Çubuk bu dönemi, dikey çizgi önceki dönemi gösterir.
+    share: 'Payı %%%{percent}'
+    bar_label: '%{name}: bu dönem %{current}, önceki dönem %{previous}'
+    subcategories: Alt kategoriler
+    direct: Doğrudan bu kategoriye
+    see_transactions: İşlemleri gör
+    empty: Bu dönemde harcama yok. Başka bir dönem seç ya da bir harcama ekle.
+    add_transaction: Harcama ekle
   cash_flow_forecast:
-    eyebrow: İLERİYE DÖNÜK PLANLAMA
-    title: Nakit Akışı Tahmini
-    subtitle: Gelecek aylardaki tahmini dönem sonu bakiyenizi görün.
-    horizon: Tahmin Ufku
-    three_months: 3 ay
-    six_months: 6 ay
-    baseline_income: Aylık Baz Gelir
-    baseline_expenses: Aylık Baz Gider
-    update: Tahmini Güncelle
+    title: Nakit akışı
+    subtitle: Gelirin, giderin ve planların böyle sürerse bakiyen nereye gider?
+    lowest: En düşük bakiye
+    lowest_when: '%{month} sonunda. Bu dönemde bakiyen eksiye düşmüyor.'
+    lowest_negative: '%{month} sonunda. Bakiyen eksiye düşüyor; giderleri azaltmayı ya da bir planı ertelemeyi düşün.'
+    horizon: Kaç ay ileri?
+    months:
+      one: 1 ay
+      other: '%{count} ay'
+    baseline_income: Aylık gelir (%{currency})
+    baseline_expenses: Aylık gider (%{currency})
+    update: Tahmini güncelle
+    reset: Ortalamaya dön
     assumptions: Varsayımlar
-    assumptions_note: Varsayımlar son üç aylık, tekrarlanmayan işlemlerin ortalamasıdır.
-      Değerleri bu görünüm için değiştirebilirsiniz.
+    assumptions_note: Son aylardaki tekrarlanmayan işlemlerinin ortalaması. Denemek için değiştir; hiçbir yere kaydedilmez.
     summary_aria: Tahmin özeti
-    current_balance: Bugünkü Bakiye
-    active_accounts: Aktif hesapların toplamı
-    end_balance: Tahmini Son Bakiye
-    commitments: Bilinen Taahhütler
-    recurring: Aktif tekrarlayan işlemler
-    goals: Hedefler
-    active_goals: aktif hedef
-    purchases: Planlar
-    purchase_plans: satın alma planı
-    timeline: Tahmini Bakiye Zaman Çizelgesi
-    timeline_note: Düz çizgi bugünkü bakiyeyi, kesikli çizgi tahmini gösterir.
-    chart_aria: Gelecek aylara ait tahmini dönem sonu bakiye grafiği
-    included: Tahmine Dahil Edilenler
-    included_note: Her dönemin hesaplamasında görünür şekilde yer alır.
-    recurring_note: Kural tarihleri ve sıklığına göre
-    goals_note: Hedef tamamlanana kadar aylık
-    purchases_note: Planlanan ayda toplam plan tutarı
-    monthly_breakdown: Aylık Tahmin Detayı
-    monthly_breakdown_note: Dönem sonu bakiyesinin nasıl hesaplandığını inceleyin.
+    current_balance: Bugünkü bakiye
+    end_balance: '%{month} sonu'
+    commitments: Hedef ve satın almalar
+    timeline: Ay sonu bakiyesi
+    chart_aria: Gelecek aylar için tahmini ay sonu bakiyesi grafiği
+    today: Bugün
+    included_note: Tekrarlayan işlemler, aktif hedef katkıları ve satın alma planların tahmine dahildir.
+    monthly_breakdown: Ay ay hesap
     month: Ay
     income: Gelir
     expenses: Gider
+    goals: Hedefler
+    purchases: Satın alma
     net: Net
-    balance: Dönem Sonu
-    disclaimer: Bu bir tahmindir; gerçekleşen gelir, gider ve planlar değişebilir.
+    balance: Ay sonu
+    lowest_badge: En düşük
   tags:
-    eyebrow: ESNEK GRUPLAMA
-    title: İşlem Etiketleri
-    subtitle: İşlemleri proje, etkinlik veya geçici ihtiyaçlara göre gruplandırın.
-    report: Etiket Harcama Raporu
-    new: Etiket Ekle
-    quick_create: Hızlı Etiket Oluştur
-    quick_create_note: Etiketler işlem formunda otomatik tamamlamayla da oluşturulabilir.
-    manage: Etiket Yönetimi
-    manage_note: Adını değiştirin, silin veya yinelenen etiketleri birleştirin.
+    title: Etiketler
+    subtitle: Tatil veya düğün gibi, farklı kategorilerdeki işlemleri birlikte görmek için.
+    new: Etiket ekle
+    create_note: İşlem eklerken de yeni etiket yazabilirsin.
     name: Etiket adı
-    transaction_count: işlem
+    list_title: Etiketlerin
+    transaction_count:
+      one: "%{count} işlem"
+      other: "%{count} işlem"
+    edit: Etiketi düzenle
+    confirm_delete: "“%{name}” etiketi silinsin mi? İşlemlerin kalır."
+    merge: Etiketleri birleştir
+    merge_note: Seçtiğin etiketlerin işlemleri tek etikette toplanır.
     merge_sources: Birleştirilecek etiketler
-    merge_target: Hedef etiket
-    merge: Etiketleri Birleştir
-    empty: Henüz etiket oluşturulmadı.
-    create: Etiket Oluştur
-    edit: Etiketi Düzenle
-    update: Etiketi Güncelle
-    report_subtitle: Etiketlenmiş giderleri kategori sınırlarından bağımsız inceleyin.
-    report_totals: Etikete Göre Giderler
-    report_empty: Bu dönem için etiketlenmiş bir gider bulunmuyor.
+    merge_target: Kalacak etiket
+    confirm_merge: Etiketler birleştirilsin mi? Seçtiğin etiketler silinir, bu geri alınamaz.
+    empty: Henüz etiket yok. Yukarıdan ekle veya bir işleme etiket yaz.
+    report: Etiket raporu
+    report_subtitle: Etiketlediğin giderlerin toplamı. Birden çok etiketi olan işlem her etikette sayılır.
+    report_totals: Etikete göre giderler
+    report_empty: Bu tarihlerde etiketli gider yok. Tarihleri değiştir veya giderlerine etiket ekle.
+    show: Raporu göster
+    back: Etiketlere dön
   recurring_rules:
-    eyebrow: OTOMATİK İŞLEMLER
-    title: Tekrarlayan İşlemler
-    subtitle: Düzenli gelir ve gider planlarınızı yönetin.
-    add: Yeni Tekrarlayan İşlem
-    edit_title: Tekrarlayan Planı Düzenle
-    edit_subtitle: Gelecekteki işlemlerin sıklığını veya bitiş koşulunu değiştirin.
-    edit_hint: Sadece gelecek işlemler güncellenir; daha önce oluşturulan işlemler
-      aynı kalır.
-    interval: Tekrarlama sıklığı
+    title: Tekrarlayan işlemler
+    subtitle: Kira, maaş ve faturalar günü gelince kendiliğinden eklenir.
+    add: Tekrarlayan işlem ekle
+    edit_title: Tekrarlayan işlemi düzenle
+    edit_hint: Değişiklikler yalnızca bundan sonraki işlemleri etkiler.
+    interval: Ne sıklıkla
+    intervals:
+      weekly: Her hafta
+      biweekly: İki haftada bir
+      monthly: Her ay
+      yearly: Her yıl
     end_date: Bitiş tarihi (isteğe bağlı)
-    count: Toplam işlem sayısı (isteğe bağlı)
-    manage: Tekrarlayan İşlemleri Yönet
-    update: Planı Güncelle
-    empty_state: Henüz tekrarlayan işlem planı yok.
-    active: Aktif
-    paused: Duraklatıldı
-    stopped: Durduruldu
+    count: Toplam kaç kez (isteğe bağlı)
+    empty_state: Tekrarlayan işlem yok. Kira veya maaş gibi düzenli işlemleri bir kez ekle, sonrası kendiliğinden gelsin.
+    active: Sıradakiler
+    paused: Duraklatılanlar
+    ended: Bitenler
     pause: Duraklat
-    resume: Devam Et
-    stop: Durdur
-    confirm_stop: Bu planı durdurmak istiyor musunuz? Önceki işlemler korunur.
-    generated_count: '%{count} işlem üretildi'
-    next_on: 'Sonraki: %{date}'
+    resume: Devam ettir
+    confirm_resume: Duraklattığın sürede günü geçen işlemler de eklenecek. Devam edilsin mi?
+    stop: Planı sonlandır
+    confirm_stop: Plan sonlandırılsın mı? Yeniden başlatılamaz. Önceki işlemlerin kalır.
+    generated_count:
+      zero: henüz eklenmedi
+      one: "%{count} kez eklendi"
+      other: "%{count} kez eklendi"
+    flash:
+      updated: Plan kaydedildi. Önceki işlemler değişmedi.
+      paused: Plan duraklatıldı.
+      resumed: Plan devam ediyor.
+      stopped: Plan sonlandırıldı. Önceki işlemlerin duruyor.
   data_backup:
-    eyebrow: VERİ EGEMENLİĞİ
-    title: Yedekleme ve Geri Yükleme
-    subtitle: Finans verilerinizin taşınabilir kopyasını indirin.
-    export_title: Veri Dışa Aktarma
-    export_desc: Tüm hesaplar, kategoriler, işlemler, bütçeler, hedefler ve planlar
-      sürüm ve kayıt sayısı metadatasıyla indirilir.
-    download_json: JSON Yedeğini İndir
-    download_csv: CSV Yedeğini İndir
-  home:
-    workspace_pill: Workspace
-    title: İçerik Merkeziniz
-    subtitle: Finans ve belge işleme modülleri ayrı ayrı açılır. Gelişen bölüm eklemeleri için aynı akış korunur.
-    modules:
-      finance:
-        title: Finance
-        description: Gelir-gider takibi, bütçeler, borçlar, hedefler ve akış analizi tek panelde.
-        badge: Core
-      markitdown:
-        title: MarkItDown
-        description: PDF ve belge içeriklerini temiz Markdown çıktısına dönüştürüp düzenleyin.
-        badge: Docs
-      pdf_tools:
-        title: PDF Düzenleme
-        description: PDF birleştirme, bölme, dönüştürme ve düzenleme araçlarını yerelde kullanın.
-        badge: PDF Araçları
-    logout: Oturumu Kapat
+    title: Yedekleme
+    subtitle: Finans kayıtlarının kopyasını indir veya bir yedekten geri yükle.
+    export_title: Yedek indir
+    export_desc: Hesaplar, kategoriler, işlemler, bütçeler, hedefler, borçlar ve abonelikler tek dosyada iner.
+    export_excluded: PDF belgeleri, öğrenme notları, asistan sohbetleri ve giriş bilgilerin yedeğe dahil değildir.
+    export_formats: Geri yükleme yalnızca JSON dosyasıyla yapılır. CSV, kayıtları bir tabloda incelemek içindir.
+    export_private: Dosya şifrelenmez. Güvendiğin bir yerde sakla.
+    download_json: JSON yedeğini indir
+    download_csv: CSV olarak indir
+    import_title: Yedekten geri yükle
+    import_intro: Yalnızca bu uygulamadan indirilmiş JSON yedekleri açılır. Geri yükleme şunları yapar
+    import_updates: Yedekte de bulunan kayıtlar yedekteki haline döner. Sonradan yaptığın düzeltmeler kaybolur.
+    import_adds: Silinmiş kayıtlar yeniden eklenir.
+    import_keeps: Yedekten sonra eklediğin kayıtlar silinmez.
+    import_atomic: Bir kayıt bile hatalıysa hiçbir şey değişmez.
+    import_advice: Önce güncel bir JSON yedeği indir. Geri yüklemeyi geri almanın tek yolu budur.
+    file_label: JSON yedek dosyası (en fazla 10 MB)
+    import_submit: Yedeği geri yükle
+    import_confirm: Yedekteki kayıtlar şimdiki hallerinin üzerine yazılacak. Devam edilsin mi?
+    restored: Yedek geri yüklendi.
+    restore_failed: "Yedek geri yüklenmedi, kayıtların değişmedi. %{reason}"
+    file_missing: Bir JSON yedek dosyası seç.
+    file_too_large: Dosya 10 MB sınırını aşıyor.
+    file_invalid: Dosya geçerli bir JSON yedeği değil.
+    records_rejected: Dosyadaki bazı kayıtlar bu hesaba uymuyor.
   document_conversions:
-    eyebrow: DOKÜMAN ARAÇLARI
     title: PDF’den Markdown’a
-    subtitle: PDF’lerinizi yerel dönüştürme motoruyla düzenlenebilir Markdown’a çevirin.
-    new_conversion: Yeni dönüşüm
-    file_limit_hint: PDF, en fazla 25 MB. İlk sürüm metin, temel tablolar, notlar ve PDF anotasyonlarını işler.
-    pdf_file_label: PDF dosyası
-    pdf_file_hint: Kaynak PDF, yeniden dönüştürme için hesabınıza ait dönüşüm kaydında saklanır; dosya yalnızca izole worker’a iletilir.
+    subtitle: PDF’lerini bu sunucuda düzenlenebilir Markdown metnine çevir.
+    drop_title: PDF’ini buraya bırak veya seç
+    drop_hint: En fazla 25 MB ve 250 sayfa. Dosya sunucundan dışarı çıkmaz.
+    convert_button: Markdown’a dönüştür
+    uploading: Yükleniyor…
+    options_summary: Dönüştürme ayarları
     custom_notes_label: Ek notlar
-    custom_notes_placeholder: 'İsteğe bağlı: çıktıdaki YAML ön bilgisine eklenecek notlar'
-    annotation_output: Anotasyon çıktısı
+    custom_notes_placeholder: İsteğe bağlı. Çıktının başındaki bilgi bölümüne eklenir.
+    annotation_output: PDF’teki vurgu ve notlar
     annotation_both: Hem metin içinde hem ayrı bölümde
     annotation_section: Yalnızca ayrı bölümde
     annotation_inline: Yalnızca metin içinde
-    annotation_hint: Yapışkan notlar, bağlanacak metin bulunmadığında her zaman ayrı bölümde korunur.
-    convert_button: Markdown’a dönüştür
+    opt_extract_images: Görselleri çıkar
+    opt_strip_headers: Tekrarlanan üst ve alt bilgileri temizle
+    opt_bind_captions: Görsel başlıklarını bağla
+    opt_extract_annotations: PDF notlarını çıkar
+    opt_yaml_frontmatter: YAML ön bilgisi ekle
+    opt_fix_hyphenation: Satır sonlarını ve tireleri düzelt
+    opt_detect_tables: Tabloları Markdown’a çevir
+    opt_image_quality: Görsel kalitesi
+    quality_balanced: Dengeli (200 DPI WebP)
+    quality_high: Yüksek (240 DPI PNG)
+    quality_maximum: En yüksek (300 DPI PNG)
     history_title: Son dönüşümler
-    history_subtitle: Yalnızca hesabınıza ait dönüşüm sonuçları listelenir.
-    status_ready: Hazır
+    empty_history: Henüz dönüştürdüğün bir PDF yok. İlk dosyanı yukarıdaki alana bırak.
+    status_completed: Hazır
     status_failed: Başarısız
     status_processing: İşleniyor
-    open: Aç
+    status_pending: Bekliyor
     delete: Sil
     delete_confirm: Bu dönüşüm, kaynak PDF ve çıkarılan görseller kalıcı olarak silinecek. Devam edilsin mi?
-    empty_history: Henüz dönüştürülmüş bir doküman yok.
-    result_eyebrow: DÖNÜŞÜM SONUCU
-    completed_at: Dönüşüm %{date} tarihinde tamamlandı.
+    queued: PDF dönüştürülüyor.
+    deleted: Dönüşüm, kaynak PDF ve çıkarılan görseller silindi.
+    completed_at: "%{date} tarihinde dönüştürüldü."
+    uploaded_at: "%{date} tarihinde yüklendi."
     all_conversions: Tüm dönüşümler
-    delete_conversion: Dönüşümü sil
-    workspace: Çalışma alanı
-    workspace_meta: '%{count} görsel · Markdown değişiklikleri ZIP dışa aktarımına uygulanır.'
-    open_source_pdf: Kaynak PDF
-    reprocess_btn: Yeniden dönüştür
-    reprocess_label: 'Yeniden İşle:'
-    reprocess_annotation_label: Yeniden dönüştürme anotasyon modu
+    processing_title: PDF’in dönüştürülüyor
+    processing_notice: Genellikle birkaç saniye sürer, uzun belgelerde birkaç dakikayı bulabilir. Hazır olunca sonuç burada açılır.
+    refresh: Sayfayı yenile
+    poll_signed_out: Oturumun sona erdi. Sayfayı yenileyip giriş yap, dönüşüm arka planda sürüyor.
+    poll_offline: Sunucuya ulaşılamıyor. Bağlantını kontrol edip sayfayı yenile, dönüşüm arka planda sürüyor.
+    failed_title: PDF dönüştürülemedi
+    retry: Yeniden dene
+    open_ocr: OCR aracını aç
+    upload_another: Başka PDF yükle
+    workspace: Markdown düzenleyici
     save_changes: Kaydet
     copy_markdown: Kopyala
-    download_zip: ZIP İndir
-    download_html: HTML İndir
-    view_split: İkili Görünüm
-    view_editor: Yalnızca Düzenleyici
-    view_preview: Yalnızca Önizleme
-    format_unwrap: Paragrafları Düzelt
-    format_unwrap_title: Kırılmış satır sonlarını birleştirip düzgün paragraflara dönüştürür
-    toggle_wrap: Satır Kaydırma
-    format_bold: Kalın
-    format_italic: İtalik
-    format_heading: Başlık
-    format_quote: Alıntı
-    format_list: Liste
-    format_table: Tablo
-    format_code: Kod Bloğu
-    editor_title: Markdown Düzenleyici
-    editor_subtitle: İndirmeden önce içeriği düzenleyin veya paragrafları otomatik birleştirin.
-    editor_aria: Düzenlenebilir Markdown içeriği
-    editor_status_lines: '%{count} satır'
-    editor_status_words: '%{count} kelime'
-    editor_status_chars: '%{count} karakter'
-    find_replace_aria: Markdown içinde bul ve değiştir
-    find_label: Bul
-    find_placeholder: Metin bul
-    find_next: Sonraki
-    replace_label: Değiştir
-    replace_placeholder: Şununla değiştir
-    replace_btn: Değiştir
-    replace_all: Tümünü değiştir
-    preview_title: Canlı Önizleme
-    preview_subtitle: Görseller ve biçimlendirmeler anlık olarak işlenir.
+    download_zip: ZIP indir
+    download_html: HTML indir
+    open_source_pdf: Kaynak PDF
+    reprocess_title: Farklı ayarlarla yeniden dönüştür
+    reprocess_btn: Yeniden dönüştür
+    reprocess_confirm: Yeniden dönüştürme, Markdown üzerinde yaptığın düzenlemeleri siler. Devam edilsin mi?
     summary_title: İşleme özeti
-    summary_subtitle: Son dönüşümün deterministik çıkarım sonuçları.
     stat_pages: Sayfa
     stat_images: Görsel
     stat_tables: Tablo
-    stat_annotations: Anotasyon
-    stat_headers: Kaldırılan başlık/footer
+    stat_annotations: Vurgu ve not
+    stat_headers: Temizlenen üst/alt bilgi
     extracted_images_title: Çıkarılan görseller
-    extracted_images_subtitle: Önizlemek için görsele tıklayın.
     insert_to_markdown: Markdown’a ekle
     page_image: Sayfa %{page}
     page_image_alt: 'Sayfa %{page} görseli: %{filename}'
-    options_summary: Dönüştürme ayarları
-    options_hint: Seçimler yalnızca bu dönüşüm isteğine uygulanır.
-    opt_extract_images: Görselleri çıkar
-    opt_strip_headers: Tekrarlanan başlık ve footer’ları temizle
-    opt_bind_captions: Görsel başlıklarını bağla
-    opt_extract_annotations: PDF anotasyonlarını çıkar
-    opt_yaml_frontmatter: YAML ön bilgisi ekle
-    opt_fix_hyphenation: Satır sonu ve tireleri düzelt
-    opt_detect_tables: Tabloları Markdown’a çevir
-    processing_notice: PDF dönüşümü işleniyor. Sonuç hazır olduğunda sayfa otomatik yenilenecek.
+    editor:
+      view: Görünüm
+      split: İkisi birden
+      editor: Düzenle
+      preview: Önizle
+      bold: Kalın
+      italic: İtalik
+      heading: Başlık
+      link: Bağlantı
+      list: Liste
+      task: Görev
+      code: Kod
+      find: Bul
+      copied: Markdown panoya kopyalandı.
+      copy_failed: Kopyalanamadı. Metni seçip elle kopyala.
+      saving: Kaydediliyor…
+      saved: Değişiklikler kaydedildi.
+      save_failed: Kaydedilemedi, metnin bu sayfada duruyor. Bağlantını kontrol edip yeniden dene.
+      signed_out: Oturumun sona erdi. Metnini kopyala, yeni sekmede giriş yap ve yeniden kaydet.
+      image_added: Görsel metnin sonuna eklendi. Kalıcı olması için kaydet.
+      # The keys below are CodeMirror's own phrases.
+      Find: Bul
+      Replace: Değiştir
+      next: sonraki
+      previous: önceki
+      all: tümü
+      match case: büyük/küçük harf
+      regexp: düzenli ifade
+      by word: tam sözcük
+      replace: değiştir
+      replace all: tümünü değiştir
+      close: kapat
+    crop:
+      open: Kırp
+      title: Görseli kırp
+      close: Kapat
+      intro: Görselin üzerinde sürükleyerek alan seç veya piksel değerlerini gir. Özgün görsel korunur.
+      source_alt: Kırpılacak özgün görsel
+      area: Kırpma alanı (piksel)
+      left: Sol
+      top: Üst
+      width: Genişlik
+      height: Yükseklik
+      preview: Önizleme
+      preview_aria: Seçilen kırpma alanının önizlemesi
+      select_all: Tümünü seç
+      save: Kırpmayı kaydet
+      restore: Özgün görsele dön
+      js:
+        loading: Görsel yükleniyor…
+        pick: Kırpmak istediğin alanı seç.
+        load_failed: Görsel yüklenemedi. Kapatıp yeniden dene.
+        out_of_bounds: Alan görselin içinde kalmalı, genişlik ve yükseklik en az 1 piksel olmalı.
+        saving: Kaydediliyor…
+        save_failed: Kaydedilemedi. Yeniden dene.
+        cropped: Görsel kırpıldı. ZIP ve HTML çıktıları da güncellendi.
+        restored: Özgün görsel geri yüklendi.
+    errors:
+      missing_file: Önce bir PDF dosyası seç.
+      not_pdf: Bu dosya PDF değil. Adı .pdf ile bitse bile içeriği PDF olmalı; belgeyi PDF olarak dışa aktarıp yeniden yükle.
+      file_too_large: PDF en fazla 25 MB olabilir. Dosyayı PDF araçlarında sıkıştırarak ya da bölerek yeniden yükle.
+      too_many_pages: PDF en fazla 250 sayfa olabilir. Dosyayı PDF araçlarında bölüp parça parça yükle.
+      encrypted: PDF parola ile korunuyor. Parolayı kaldırıp yeniden yükle.
+      unreadable: PDF okunamadı, dosya bozuk görünüyor. Belgeyi yeniden PDF olarak dışa aktarıp yükle.
+      no_text: Bu PDF taranmış görüntülerden oluşuyor, içinde seçilebilir metin yok. Önce OCR aracından geçir, sonra çıkan dosyayı yükle.
+      invalid_image: Görsel işlenemedi. Sayfayı yenileyip yeniden dene.
+      image_too_large: Görsel en fazla 20 MB olabilir.
+      crop_out_of_bounds: Kırpma alanı görselin içinde kalmalı.
+      crop_invalid: Geçerli bir kırpma alanı seç.
+      invalid_option: Dönüştürme ayarlarından biri geçersiz. Ayarları kontrol edip yeniden dene.
+      invalid_response: PDF servisi beklenmeyen bir yanıt verdi. Yeniden dene.
+      timeout: PDF servisi zamanında yanıt vermedi. Belge çok büyükse bölüp yeniden dene.
+      unavailable: PDF servisine ulaşılamadı. Birkaç dakika sonra yeniden dene.
+      internal: Dönüşüm tamamlanamadı. Yeniden dene.
+      source_missing: Bu dönüşümün kaynak PDF’i saklanmamış. PDF’i yeniden yükle.
   pdf_tools:
-    eyebrow: PDF ARAÇLARI
-    title: PDF Çalışma Alanı
-    subtitle: Düzenleme, dönüştürme ve güvenli dosya işlemleri tek bir yerel çalışma alanında.
-    open_editor: PDF Düzenleyiciyi Aç
-    service_status: Yerel servis durumu
-    engine_ready: PDF motoru hazır
-    engine_ready_description: Dosyalar yalnızca bu bilgisayardaki Stirling PDF servisine gönderilir.
-    engine_starting: PDF motoru başlatılıyor
-    engine_starting_description: Servis henüz hazır değil. Birkaç dakika sonra sayfayı yenileyin veya Docker servislerini kontrol edin.
-    ready: Hazır
-    waiting: Bekleniyor
-    aria_label: PDF araçları
-    open_tool: Aracı aç
+    title: PDF araçları
+    subtitle: PDF’lerini bu sunucuda düzenle, birleştir, sıkıştır veya imzala.
+    open_editor: PDF düzenleyiciyi aç
+    unavailable: PDF araçları şu anda yanıt vermiyor. Yeni başlatıldıysa birkaç dakika sürebilir; sonra sayfayı yenile.
+    refresh: Sayfayı yenile
     tools:
       edit:
-        title: Düzenle
-        description: Metin, görsel, sayfa sırası ve PDF form alanları üzerinde çalışın.
+        title: Metin ekle
+        description: Sayfaların üzerine metin yaz.
       merge_split:
-        title: Birleştir ve böl
-        description: Dosyaları birleştirin, sayfaları ayırın veya yeniden sıralayın.
+        title: Birleştir
+        description: Birden çok PDF’i tek dosyada topla.
       convert_compress:
-        title: Dönüştür ve sıkıştır
-        description: PDF, görsel ve ofis belgeleri arasında dönüşüm yapın.
+        title: Sıkıştır
+        description: Dosya boyutunu küçült.
+      ocr:
+        title: Taranmış metni tanı (OCR)
+        description: Taranmış sayfaları seçilebilir metne çevir.
       security_signature:
-        title: Güvenlik ve imza
-        description: Parola, redaksiyon, filigran ve imzalama işlemlerini yönetin.
+        title: İmzala
+        description: Belgeye imzanı ekle.
   profile:
-    eyebrow: HESAP & GÜVENLİK
-    title: Profil Tercihleri
-    subtitle: Kişisel görünüm, bölge ve giriş güvenliği ayarlarınızı yönetin.
-    personal_prefs: Kişisel tercihler
-    personal_prefs_note: Bu tercihler yalnızca hesabınıza uygulanır.
-    name: Görünen ad
+    title: Profil ve güvenlik
+    save: Değişiklikleri kaydet
+    personal_title: Kişisel bilgiler
+    name: Ad
+    name_hint: Giriş yaparken e-posta yerine bunu da kullanabilirsin.
     email: E-posta
-    currency: Para birimi
+    email_hint: Parolanı unutursan sıfırlama bağlantısı buraya gelir.
+    display_title: Görünüm ve bölge
     locale: Dil
-    time_zone: Saat dilimi
     theme: Tema
-    save: Tercihleri Kaydet
+    theme_hint: Sistem seçeneği cihazının açık veya koyu ayarını izler.
+    currency: Gösterim para birimi
+    currency_hint: Kayıtlı tutarlar çevrilmez. Hesap ve işlem toplamları girdiğin kurlarla bu birimde gösterilir; bütçe, hedef, borç ve abonelik tutarları aynı sayıyla kalır, yalnızca birimi değişir.
+    security_title: Giriş güvenliği
+    password_title: Parola
+    password_note: Değiştirdiğinde diğer cihazlardaki oturumların kapanır ve kurtarma kodun silinir.
+    current_password: Şimdiki parola
+    new_password: Yeni parola
+    password_confirmation: Yeni parola (tekrar)
+    change_password: Parolayı değiştir
+    password_changed: Parolan değiştirildi. Kurtarma kodun varsa silindi, yenisini oluştur.
+    password_invalid: Şimdiki parolan yanlış.
+    password_throttled: "Çok fazla deneme yapıldı. %{minutes} dakika sonra yeniden dene."
     mfa_title: İki adımlı doğrulama
-    mfa_desc: Parolanıza ek olarak doğrulama uygulaması kodu istenir.
-    mfa_enabled: Etkin
-    mfa_disabled: Kapalı
-    disable_mfa: MFA’yı Kapat
-    setup_mfa: MFA’yı Kur
-    confirm_disable_mfa: İki adımlı doğrulamayı kapatmak istediğinizden emin misiniz?
+    mfa_note: Açıkken girişte parolanın yanında telefonundaki doğrulama uygulamasının kodu da istenir.
+    status_on: Açık
+    status_off: Kapalı
+    setup_mfa: İki adımlı doğrulamayı aç
+    disable_mfa: İki adımlı doğrulamayı kapat
+    confirm_disable_mfa: Girişte yalnızca parolan istenecek. İki adımlı doğrulama kapatılsın mı?
+    recovery_title: Kurtarma kodu
+    recovery_note: Parolanı unutursan bu tek kullanımlık kodla yenisini belirlersin. Doğrulama uygulamasının yerine geçmez.
+    recovery_ready: Hazır
+    recovery_missing: Oluşturulmadı
+    recovery_create: Kurtarma kodu oluştur
+    recovery_replace: Yeni kod oluştur
+    recovery_replace_confirm: Eski kurtarma kodun geçersiz olacak. Yeni kod oluşturulsun mu?
+    recovery_save_now: Kodu şimdi güvenli bir yere kaydet. Bu sayfadan ayrılınca bir daha gösterilmez.
+    theme_updated: Tema değiştirildi.
+    theme_invalid: Bu tema yok. Sistem, koyu veya açık temayı seç.
   users_mgmt:
-    eyebrow: ERİŞİM YÖNETİMİ
     title: Kullanıcılar
-    subtitle: Kullanıcı rollerini ve kişisel çalışma alanlarını yönetin.
-    add_user: Kullanıcı Ekle
-    add_subtitle: Yeni kullanıcıya gereken en düşük yetkiyi verin.
-    edit_subtitle: Rol, erişim ve yerel tercihlerini güncelleyin.
+    subtitle: Herkesin kendi finans kayıtları vardır. Kimse başkasının kayıtlarını görmez.
+    add_user: Kullanıcı ekle
+    edit_title: "%{name} kullanıcısını düzenle"
+    you: Sen
+    mfa_on: İki adımlı doğrulama açık
+    mfa_off: İki adımlı doğrulama kapalı
     name: Ad
     email: E-posta
     role: Rol
     role_owner: Sahip
     role_editor: Düzenleyici
     role_viewer: Görüntüleyici
-    role_owner_desc: Sahip — tüm ayarlar
-    role_editor_desc: Düzenleyici — kendi finans verilerini yönetir
-    role_viewer_desc: Görüntüleyici — salt okunur
-    password_new: Yeni parola (isteğe bağlı)
-    password_temp: Geçici parola
-    password_confirmation: Parola tekrarı
+    role_owner_desc: Sahip (kendi kayıtları ve kullanıcılar)
+    role_editor_desc: Düzenleyici (kendi kayıtları)
+    role_viewer_desc: Görüntüleyici (değişiklik yapamaz)
+    currency: Para birimi
+    locale: Dil
+    password: Parola
+    password_new: Yeni parola
+    password_create_hint: En az 16 karakter. Bu parolayı kullanıcıya güvenli bir yoldan ilet.
+    password_new_hint: Değiştirmeyeceksen boş bırak. Değişirse kullanıcının açık oturumları kapanır.
+    password_confirmation: Parola (tekrar)
   auth:
-    title: Giriş Yap
-    subtitle: Kişisel panelinize erişmek için kendi hesabınızla giriş yapın.
+    title: Giriş yap
     identifier_label: E-posta veya kullanıcı adı
-    identifier_placeholder: Hesabınızın e-posta adresini veya kullanıcı adını girin
     password_label: Parola
-    password_placeholder: "••••••••••••••••"
-    toggle_password: Parolayı göster veya gizle
-    submit: Kasaya Giriş Yap
-    mfa_setup_title: İki Adımlı Doğrulamayı Kur
-    mfa_verify_title: Güvenlik Kodunu Girin
-    mfa_setup_subtitle: Doğrulama uygulamanıza aşağıdaki anahtarı ekleyin, ardından üretilen kodu onaylayın.
-    mfa_verify_subtitle: Doğrulama uygulamanızdaki altı haneli kodla girişinizi tamamlayın.
-    mfa_secret_aria: Doğrulama uygulaması kurulum anahtarı
+    show_password: Göster
+    hide_password: Gizle
+    submit: Giriş yap
+    forgot_link: Parolanı mı unuttun?
+    back_to_login: Girişe dön
+    throttled_title: Çok fazla deneme yapıldı
+    throttled_body: "Hesabını korumak için denemeleri durdurduk. %{minutes} dakika sonra yeniden dene."
+    mfa_setup_title: İki adımlı doğrulamayı aç
+    mfa_step_app: Telefonundaki doğrulama uygulamasına bu anahtarı ekle.
+    mfa_open_app: Doğrulama uygulamasında aç
+    mfa_open_hint: Uygulama bu cihazdaysa anahtarı elle yazman gerekmez.
+    mfa_algorithm_hint: Anahtarı elle ekliyorsan uygulamada SHA-256 algoritmasını, 6 haneyi ve 30 saniyeyi seç.
     mfa_secret_label: Kurulum anahtarı
-    mfa_code_label: Altı haneli doğrulama kodu
-    mfa_code_help: Kodlar 30 saniyede bir yenilenir.
-    mfa_enable_btn: MFA’yı Etkinleştir
-    mfa_complete_btn: Girişi Tamamla
-    signup_title: Hesap Oluştur
-    signup_subtitle: İlk yönetici hesabı için bilgileri girin. Bu hesap tüm ayarları yönetecek.
-    name_label: İsim
-    name_placeholder: Adınız
-    email_label: E-posta (İsteğe bağlı)
-    email_placeholder: ornek@domain.com
-    password_label: Parola
-    password_placeholder: "••••••••••••••••"
-    password_confirmation_label: Parola Tekrarı
-    password_hint: En az 16 karakter
-    currency_label: Para Birimi
-    locale_label: Dil
-    signup_submit: Hesabı Oluştur
-    signin_link: Zaten hesabınız var mı? Giriş yapın
-    no_account_link: Henüz hesap yok mu? İlk hesabı oluşturun
+    mfa_step_code: Uygulamanın gösterdiği kodu yaz.
+    mfa_code_label: 6 haneli kod
+    mfa_enable_btn: Doğrulamayı aç
+    mfa_verify_title: Doğrulama kodunu gir
+    mfa_verify_subtitle: Doğrulama uygulamanda bu hesap için görünen kodu yaz.
+    mfa_complete_btn: Girişi tamamla
+    mfa_other_account: Başka bir hesapla giriş yap
+    signup_title: Hesabını oluştur
+    signup_subtitle: Bu panelin ilk hesabı. Başka kullanıcıları sonra sen eklersin.
+    name_label: Ad
+    email_label: E-posta (isteğe bağlı)
+    email_hint: Parolanı unutursan sıfırlama bağlantısı buraya gelir.
+    password_confirmation_label: Parola (tekrar)
+    password_hint: En az 16 karakter.
+    signup_submit: Hesabı oluştur
   signups:
-    created: Hesap başarıyla oluşturuldu. Lütfen giriş yapın.
-    not_allowed: Hesap zaten mevcut. Lütfen giriş yapın.
+    created: Hesabın oluşturuldu. Şimdi giriş yap.
+    not_allowed: Bu panelde zaten bir hesap var. Giriş yap veya hesap sahibinden seni eklemesini iste.

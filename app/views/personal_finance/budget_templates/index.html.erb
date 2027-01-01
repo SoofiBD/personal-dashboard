@@ -1,40 +1,53 @@
+<%
+  can_edit = current_panel_user.can_manage_finances?
+  # Templates only fit months without limits, so offer the first such month.
+  this_month = Date.current.beginning_of_month
+  planned_months = current_panel_user.finance_budget_periods.where(starts_on: this_month..).joins(:allocations).distinct.pluck(:starts_on)
+  target = (0..12).map { |offset| this_month + offset.months }.find { |month| planned_months.exclude?(month) }
+%>
 <header class="page-header">
   <div>
-    <p class="eyebrow"><%= t("budget_templates.eyebrow") %></p>
     <h1><%= t("budget_templates.title") %></h1>
     <p class="page-subtitle"><%= t("budget_templates.subtitle") %></p>
   </div>
-  <%= link_to t("budget_templates.back_to_budget"), finance_budget_path(Date.current.strftime("%Y-%m")), class: "button button-secondary" %>
+  <div class="page-actions"><%= link_to t("budget_templates.create_from_month"), finance_budget_path(this_month.strftime("%Y-%m")), class: "button button-primary" %></div>
 </header>
 
-<section class="panel">
-  <div class="panel-header"><div><h2><%= t("budget_templates.library_title") %></h2><p><%= t("budget_templates.library_desc") %></p></div></div>
-  <div class="template-management-list">
-    <% @templates.each do |template| %>
-      <article class="template-management-row">
-        <div class="template-details">
-          <div class="template-title-row">
-            <h3><%= template.name %></h3>
-            <% if template.predefined? %><span class="template-badge"><%= t("budget_templates.predefined_badge") %></span><% else %><span class="template-badge custom"><%= t("budget_templates.custom_badge") %></span><% end %>
-          </div>
-          <p><%= template.allocation_data.map { |item| item["category_name"] }.join(" · ") %></p>
-        </div>
-        <% unless template.predefined? %>
-          <div class="template-management-actions">
-            <%= form_with model: template, url: finance_budget_template_path(template), method: :patch, class: "template-inline-form" do |form| %>
-              <%= form.label :name, t("budget_templates.template_name"), class: "sr-only" %>
-              <%= form.text_field :name, maxlength: 80, required: true, class: "form-control", aria: {label: "#{template.name} #{t('budget_templates.template_name')}"} %>
-              <%= form.submit t("budget_templates.rename"), class: "button button-secondary button-sm" %>
-            <% end %>
-            <%= form_with url: refresh_finance_budget_template_path(template), method: :patch, class: "template-inline-form" do |form| %>
-              <%= label_tag :month, t("budget_templates.source_month"), class: "sr-only" %>
-              <%= month_field_tag :month, Date.current.strftime("%Y-%m"), required: true, class: "form-control", aria: {label: "#{template.name} #{t('budget_templates.source_month')}"} %>
-              <%= submit_tag t("budget_templates.update_from_month"), class: "button button-secondary button-sm" %>
-            <% end %>
-            <%= button_to t("app.common.delete"), finance_budget_template_path(template), method: :delete, data: {confirm: t("budget_templates.confirm_delete")}, class: "button button-danger button-sm" %>
-          </div>
+<ul class="card-grid plain-list">
+  <% @templates.each do |template| %>
+    <li class="panel template-card">
+      <div class="split"><h2><%= template.name %></h2><span class="badge-pill"><%= t("budget_templates.#{template.predefined? ? "predefined" : "custom"}_badge") %></span></div>
+      <dl class="figure-list num">
+        <% template.allocation_data.each do |item| %>
+          <div><dt><%= item["category_name"] %></dt><dd><%= dashboard_currency item["planned_amount"].to_d %></dd></div>
         <% end %>
-      </article>
-    <% end %>
-  </div>
-</section>
+      </dl>
+      <p class="num"><strong><%= t("budget_templates.total", amount: dashboard_currency(template.total)) %></strong></p>
+      <% if can_edit && target %>
+        <%= button_to t("budget_templates.apply_to", month: l(target, format: "%B %Y")), apply_template_finance_budget_path(target.strftime("%Y-%m")), params: {template_id: template.id}, class: "button button-secondary" %>
+      <% end %>
+      <% if can_edit && !template.predefined? %>
+        <details>
+          <summary class="text-link"><%= t("budget_templates.edit") %></summary>
+          <div class="stack">
+            <%= form_with model: template, scope: :budget_template, url: finance_budget_template_path(template), method: :patch, class: "inline-form" do |form| %>
+              <div class="form-group">
+                <%= form.label :name, t("budget_templates.template_name"), for: "template-name-#{template.id}" %>
+                <%= form.text_field :name, id: "template-name-#{template.id}", maxlength: 80, required: true %>
+              </div>
+              <%= form.submit t("budget_templates.rename"), class: "button button-secondary" %>
+            <% end %>
+            <%= form_with url: refresh_finance_budget_template_path(template), method: :patch, class: "inline-form" do |form| %>
+              <div class="form-group">
+                <%= form.label :month, t("budget_templates.source_month"), for: "template-month-#{template.id}" %>
+                <%= form.month_field :month, id: "template-month-#{template.id}", value: this_month.strftime("%Y-%m"), required: true %>
+              </div>
+              <%= form.submit t("budget_templates.update_from_month"), class: "button button-secondary" %>
+            <% end %>
+            <%= button_to t("app.common.delete"), finance_budget_template_path(template), method: :delete, data: {confirm: t("budget_templates.confirm_delete")}, class: "button button-danger" %>
+          </div>
+        </details>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

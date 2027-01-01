@@ -1,87 +1,89 @@
-<%= form_with model: @transaction, scope: :transaction, url: @transaction.persisted? ? finance_transaction_path(@transaction) : finance_transactions_path do |form| %>
+<%
+  accounts = PersonalFinance::Account.where(user_id: current_panel_user.id).order(:name).select { |account| account.is_active? || account.id == @transaction.financial_account_id }
+  account_id = @transaction.financial_account_id ||
+    PersonalFinance::Transaction.where(user_id: current_panel_user.id).where.not(kind: "transfer").order(created_at: :desc).pick(:financial_account_id)
+  account = accounts.find { |item| item.id == account_id } || accounts.first
+  categories = PersonalFinance::Category.where(user_id: current_panel_user.id).includes(:parent).order(:sort_order, :name)
+  tags = PersonalFinance::Tag.where(user_id: current_panel_user.id).order(:name)
+  goals = PersonalFinance::SavingsGoal.where(user_id: current_panel_user.id, status: "active").order(:name)
+  submitted = params.fetch(:transaction, {})
+  kinds = @transaction.persisted? ? %w[expense income] : %w[expense income transfer]
+%>
+<% if accounts.empty? %>
+  <div class="empty-state"><p><%= t("quick_add.no_account") %></p><%= link_to t("quick_add.add_account"), new_finance_account_path, class: "button button-primary" %></div>
+<% else %>
+<%= form_with model: @transaction, scope: :transaction, url: @transaction.persisted? ? finance_transaction_path(@transaction) : finance_transactions_path, class: "tx-form", data: {kind_form: true} do |form| %>
   <%= render "personal_finance/shared/errors", record: @transaction %>
 
-  <div class="form-group">
-    <%= form.label :kind, t("transactions.kind", default: "İşlem Türü") %>
-    <%= form.select :kind, [[t("transactions.kinds.expense", default: "Gider"), "expense"], [t("transactions.kinds.income", default: "Gelir"), "income"], [t("transactions.kinds.transfer", default: "Transfer"), "transfer"]] %>
+  <fieldset class="segmented segmented-full">
+    <legend class="visually-hidden"><%= t("transactions.kind") %></legend>
+    <% kinds.each do |kind| %><label><%= form.radio_button :kind, kind, data: {kind_choice: true} %><span><%= t("transactions.kinds.#{kind}") %></span></label><% end %>
+  </fieldset>
+
+  <div class="form-group amount-field">
+    <%= form.label :amount, t("transactions.amount") %>
+    <div class="with-unit"><%= form.number_field :amount, value: amount_input_value(@transaction.amount), step: 0.01, min: 0.01, inputmode: "decimal", autocomplete: "off", placeholder: "0", required: true, "aria-describedby": "amount_currency" %><span id="amount_currency" data-currency-label><%= account.currency %></span></div>
   </div>
 
-  <div class="form-group goal-transfer-field">
-    <%= label_tag "transaction_savings_goal_id", t("transactions.savings_goal", default: "Tasarruf Hedefine Bağla") %>
-    <%= select_tag "transaction[savings_goal_id]", options_from_collection_for_select(PersonalFinance::SavingsGoal.where(user_id: current_panel_user.id, status: "active").order(:name), :id, :name), include_blank: t("transactions.no_savings_goal", default: "Hedefe bağlama"), id: "transaction_savings_goal_id" %>
-    <p class="field-hint"><%= t("transactions.savings_goal_hint", default: "Yalnızca tasarruf hesabına yapılan transferlerde kullanılabilir; tutar hedef katkısı olarak kaydedilir.") %></p>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :amount, t("transactions.amount", default: "Tutar") %>
-    <%= form.number_field :amount, step: 0.01, min: 0.01, placeholder: "0.00", required: true %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :occurred_on, t("transactions.occurred_on", default: "Tarih") %>
-    <%= form.date_field :occurred_on, required: true %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :financial_account_id, t("transactions.account", default: "Hesap") %>
-    <%= form.collection_select :financial_account_id, PersonalFinance::Account.where(user_id: current_panel_user.id, is_active: true), :id, :name %>
-  </div>
-
-  <div class="form-group goal-transfer-field">
-    <%= label_tag "transaction_transfer_account_id", "Hedef hesap (transfer için)" %>
-    <%= select_tag "transaction[transfer_account_id]", options_from_collection_for_select(PersonalFinance::Account.where(user_id: current_panel_user.id, is_active: true), :id, :name), include_blank: "Transfer değil" %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :category_id, t("transactions.category", default: "Kategori") %>
-    <%= form.collection_select :category_id, PersonalFinance::Category.where(user_id: current_panel_user.id), :id, :name, {include_blank: t("app.common.uncategorized", default: "Kategorisiz")}, data: {category_suggestion_target: "select"} %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :note, t("transactions.note", default: "Açıklama / Not (İsteğe bağlı)") %>
-    <%= form.text_field :note, maxlength: 500, placeholder: t("transactions.note_placeholder", default: "Market alışverişi, fatura vb."), data: {category_suggestion_target: "note", category_suggestion_url: category_suggestion_finance_transactions_path} %>
-  </div>
-
-  <div class="form-group tag-input-group">
-    <%= label_tag "transaction_tag_names", t("transactions.tags", default: "Etiketler") %>
-    <%= text_field_tag "transaction[tag_names]", @transaction.tags.order(:name).pluck(:name).join(", "), id: "transaction_tag_names", list: "transaction-tag-suggestions", maxlength: 300, placeholder: t("transactions.tags_placeholder", default: "Örn: tatil, iş, düğün") %>
-    <datalist id="transaction-tag-suggestions"><% PersonalFinance::Tag.where(user_id: current_panel_user.id).order(:name).each do |tag| %><option value="<%= tag.name %>"><% end %></datalist>
-    <p class="field-hint"><%= t("transactions.tags_hint", default: "Birden çok etiketi virgülle ayırın. Mevcut etiketler yazarken önerilir.") %></p>
-  </div>
-
-  <% if @transaction.persisted? && @transaction.recurring_rule.present? %>
-    <div class="recurrence-callout">
-      <%= finance_svg_icon("recurring", class: "icon-sm") %>
-      <span><%= t("transactions.recurrence.edit_hint", default: "Bu işlem bir tekrar eden plana bağlıdır. Gelecek işlemleri değiştirmek için planı yönetin.") %></span>
-      <%= link_to t("recurring_rules.manage", default: "Planı Yönet"), edit_finance_recurring_rule_path(@transaction.recurring_rule), class: "text-link" %>
+  <div class="form-grid">
+    <div class="form-group">
+      <%= form.label :financial_account_id, t("transactions.account") %>
+      <%= form.select :financial_account_id, account_options(accounts, account.id), {}, data: {currency_source: true} %>
     </div>
-  <% elsif !@transaction.persisted? %>
-    <fieldset class="recurrence-fields">
-      <legend><%= t("transactions.recurrence.legend", default: "Tekrarlama") %></legend>
-      <label class="recurrence-toggle">
-        <%= form.check_box :is_recurring %>
-        <span><%= t("transactions.recurrence.enable", default: "Bu işlemi tekrarlayan olarak kaydet") %></span>
-      </label>
-      <p class="field-hint"><%= t("transactions.recurrence.hint", default: "İlk işlem seçtiğiniz tarihte kaydedilir; sonraki işlemler planınıza göre otomatik eklenir.") %></p>
-      <div class="recurrence-grid">
-        <div class="form-group">
-          <%= label_tag "transaction_recurrence_interval", t("transactions.recurrence.interval", default: "Tekrarlama sıklığı") %>
-          <%= select_tag "transaction[recurrence_interval]", options_for_select([[t("transactions.recurrence.weekly", default: "Her hafta"), "weekly"], [t("transactions.recurrence.biweekly", default: "İki haftada bir"), "biweekly"], [t("transactions.recurrence.monthly", default: "Her ay"), "monthly"], [t("transactions.recurrence.yearly", default: "Her yıl"), "yearly"]], @transaction.recurrence_interval || "monthly"), id: "transaction_recurrence_interval" %>
-        </div>
-        <div class="form-group">
-          <%= label_tag "transaction_recurrence_end_date", t("transactions.recurrence.end_date", default: "Bitiş tarihi (isteğe bağlı)") %>
-          <%= date_field_tag "transaction[recurrence_end_date]", @transaction.recurrence_end_date, id: "transaction_recurrence_end_date" %>
-        </div>
-        <div class="form-group">
-          <%= label_tag "transaction_recurrence_count", t("transactions.recurrence.count", default: "Toplam işlem sayısı (isteğe bağlı)") %>
-          <%= number_field_tag "transaction[recurrence_count]", @transaction.recurrence_count, min: 1, step: 1, id: "transaction_recurrence_count" %>
-        </div>
+    <% unless @transaction.persisted? %>
+      <div class="form-group only-transfer">
+        <%= label_tag "transaction_transfer_account_id", t("transactions.transfer_account") %>
+        <%= select_tag "transaction[transfer_account_id]", account_options(accounts, submitted[:transfer_account_id]), include_blank: t("quick_add.choose_account") %>
+      </div>
+    <% end %>
+    <div class="form-group not-transfer">
+      <%= form.label :category_id, t("transactions.category") %>
+      <%= form.select :category_id, category_options(categories, @transaction.category_id), {include_blank: t("app.common.uncategorized")}, data: {category_select: true} %>
+      <p class="field-hint" data-suggestion-hint hidden><%= t("transactions.category_suggested") %></p>
+    </div>
+    <div class="form-group">
+      <%= form.label :occurred_on, t("transactions.occurred_on") %>
+      <%= form.date_field :occurred_on, required: true %>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :note, t("transactions.note") %>
+    <%= form.text_field :note, maxlength: 500, autocomplete: "off", placeholder: t("transactions.note_placeholder"), data: {category_suggestion_url: category_suggestion_finance_transactions_path} %>
+  </div>
+
+  <div class="form-group">
+    <%= label_tag "transaction_tag_names", t("transactions.tags") %>
+    <%= text_field_tag "transaction[tag_names]", submitted[:tag_names] || @transaction.tags.map(&:name).sort.join(", "), id: "transaction_tag_names", list: "transaction-tag-suggestions", maxlength: 300, autocomplete: "off", placeholder: t("transactions.tags_placeholder"), "aria-describedby": "transaction_tags_hint" %>
+    <datalist id="transaction-tag-suggestions"><% tags.each do |tag| %><option value="<%= tag.name %>"></option><% end %></datalist>
+    <p class="field-hint" id="transaction_tags_hint"><%= t("transactions.tags_hint") %></p>
+  </div>
+
+  <% if @transaction.persisted? %>
+    <% if @transaction.recurring_rule %>
+      <p class="text-muted"><%= t("transactions.recurrence.edit_hint") %> <%= link_to t("transactions.recurrence.edit_plan"), edit_finance_recurring_rule_path(@transaction.recurring_rule) %></p>
+    <% end %>
+  <% else %>
+    <% if goals.any? %>
+      <div class="form-group only-transfer">
+        <%= label_tag "transaction_savings_goal_id", t("transactions.savings_goal") %>
+        <%= select_tag "transaction[savings_goal_id]", options_from_collection_for_select(goals, :id, :name, submitted[:savings_goal_id]), include_blank: t("transactions.no_savings_goal"), id: "transaction_savings_goal_id", "aria-describedby": "savings_goal_hint" %>
+        <p class="field-hint" id="savings_goal_hint"><%= t("transactions.savings_goal_hint") %></p>
+      </div>
+    <% end %>
+    <fieldset class="recurrence not-transfer">
+      <legend class="visually-hidden"><%= t("transactions.recurrence.legend") %></legend>
+      <label class="check"><%= form.check_box :is_recurring, checked: @transaction.is_recurring? || params[:recurring].present? %><span><%= t("transactions.recurrence.enable") %></span></label>
+      <div class="stack recurrence-details">
+        <p class="field-hint"><%= t("transactions.recurrence.hint") %></p>
+        <%= render "personal_finance/recurring_rules/schedule_fields", form: form %>
       </div>
     </fieldset>
   <% end %>
 
   <div class="form-actions">
-    <%= form.submit @transaction.persisted? ? t("transactions.update", default: "İşlemi Güncelle") : t("transactions.save", default: "İşlemi Kaydet"), class: "button button-primary" %>
-    <%= link_to t("app.common.cancel", default: "İptal"), finance_transactions_path, class: "button button-secondary" %>
+    <%= form.submit @transaction.persisted? ? t("app.common.save") : t("transactions.add"), class: "button button-primary" %>
+    <%= link_to t("app.common.cancel"), session[:transactions_path] || finance_transactions_path, class: "button button-ghost" %>
   </div>
+<% end %>
 <% end %>

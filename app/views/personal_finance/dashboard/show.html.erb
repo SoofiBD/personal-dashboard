@@ -1,383 +1,133 @@
 <header class="page-header">
-  <div>
-    <p class="eyebrow">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      <%= t("dashboard.eyebrow", default: "Aylık Finans Özeti") %>
-    </p>
-    <h1><%= t("dashboard.title", default: "Genel Bakış") %></h1>
-    <p class="page-subtitle"><%= t("dashboard.subtitle", month: l(Date.current, format: "%B %Y"), default: "#{l(Date.current, format: '%B %Y')} dönemi için nakit akışı ve finansal hedefleriniz.") %></p>
-  </div>
-  <%= link_to new_finance_transaction_path, class: "button button-primary" do %>
-    <%= finance_svg_icon("plus", class: "icon-sm") %>
-    <span><%= t("dashboard.add_transaction", default: "İşlem Ekle") %></span>
+  <h1><%= t("dashboard.title") %></h1>
+  <% if current_panel_user.can_manage_finances? %>
+    <div class="page-actions">
+      <%= link_to new_finance_transaction_path, class: "button button-primary", data: {quick_add_open: true} do %><%= finance_svg_icon("plus", class: "icon-sm") %><%= t("dashboard.add_transaction") %><% end %>
+    </div>
   <% end %>
 </header>
 
 <% if @unread_notifications.any? %>
-  <section class="panel notification-dashboard-card" aria-label="<%= t('dashboard.spending_alerts', default: 'Yeni harcama bildirimleri') %>">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("dashboard.spending_alerts", default: "Harcama Uyarıları") %></h2>
-        <p><%= t("dashboard.spending_alerts_desc", default: "Finansal durumunuzda dikkat gerektiren gelişmeler.") %></p>
-      </div>
-      <%= link_to t("dashboard.see_all", default: "Tümünü Gör"), finance_notifications_path, class: "text-link" %>
-    </div>
-    <div class="notification-preview-list">
-      <% @unread_notifications.each do |notification| %>
-        <article class="notification-preview"><div><strong><%= notification.title %></strong><p><%= notification.body %></p></div><time datetime="<%= notification.created_at.iso8601 %>"><%= l(notification.created_at.to_date, format: :short) %></time></article>
-      <% end %>
-    </div>
+  <section class="alert-list" aria-label="<%= t("dashboard.spending_alerts") %>">
+    <% @unread_notifications.each do |notification| %>
+      <%= link_to finance_notifications_path do %><%= finance_svg_icon("bell") %><span><strong><%= notification.title %></strong> <%= notification.body %></span><% end %>
+    <% end %>
   </section>
 <% end %>
 
-<section class="panel health-score-panel">
-  <div class="panel-header">
-    <div>
-      <h2><%= t("dashboard.health_score", default: "Finansal Sağlık Skoru") %></h2>
-      <p><%= t("dashboard.health_score_desc", default: "Gelir, tasarruf, bütçe, acil durum fonu ve borç verilerine göre hesaplanır.") %></p>
-    </div>
+<section class="panel outlook" aria-labelledby="outlook-title">
+  <div class="outlook-figure">
+    <h2 id="outlook-title"><%= t("dashboard.outlook.#{@outlook.spendable.negative? ? "over" : "title"}") %></h2>
+    <p class="outlook-amount num <%= "value-negative" if @outlook.spendable.negative? %>"><%= dashboard_currency @outlook.spendable.abs %></p>
+    <p class="text-muted">
+      <% if @outlook.spendable.positive? %><%= t("dashboard.outlook.per_day", count: @outlook.days_left, amount: dashboard_currency(@outlook.daily_allowance)) %><% end %>
+      <%= t("dashboard.outlook.basis_#{@outlook.basis}") %>
+      <% if @outlook.upcoming_expenses.positive? %><%= t("dashboard.outlook.upcoming", amount: dashboard_currency(@outlook.upcoming_expenses)) %><% end %>
+    </p>
+    <% if @outlook.basis == :income %><%= link_to t("dashboard.create_budget"), finance_budget_path(Date.current.strftime("%Y-%m")), class: "text-link" %><% end %>
   </div>
-  <div class="health-score-layout">
-    <div class="health-gauge" style="--score: <%= @financial_health.score %>;">
-      <strong><%= @financial_health.score %></strong><span>/100</span>
-    </div>
-    <div>
-      <h3><%= t("dashboard.suggestions", default: "İyileştirme Önerileri") %></h3>
-      <ul class="health-suggestions">
-        <% @financial_health.suggestions.each do |suggestion| %>
-          <li><%= suggestion %></li>
+  <%= render "month_strip", outlook: @outlook %>
+</section>
+
+<section class="stat-row overview-stats" aria-label="<%= t("dashboard.cards_aria_label") %>">
+  <div class="stat"><span class="stat-label metric-label"><%= t("dashboard.total_balance") %></span><strong class="stat-value"><%= dashboard_currency @total_balance %></strong></div>
+  <div class="stat"><span class="stat-label"><%= t("dashboard.income") %></span><strong class="stat-value value-positive"><%= dashboard_currency @outlook.income %></strong></div>
+  <div class="stat"><span class="stat-label"><%= t("dashboard.expenses") %></span><strong class="stat-value value-negative"><%= dashboard_currency @outlook.expenses %></strong></div>
+  <div class="stat"><span class="stat-label"><%= t("dashboard.total_debt") %></span><strong class="stat-value"><%= dashboard_currency @total_debt %></strong></div>
+</section>
+<% if @missing_currencies.any? %>
+  <p class="rate-note"><%= finance_svg_icon("alert") %><span><%= t("dashboard.missing_rates", currencies: @missing_currencies.to_sentence) %> <%= link_to t("dashboard.add_rate"), finance_exchange_rates_path %></span></p>
+<% end %>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("dashboard.budget_status_title") %></h2><%= link_to t("dashboard.manage_budget"), finance_budget_path(Date.current.strftime("%Y-%m")), class: "text-link" %></div>
+    <% if @budget_rows.any? %>
+      <ul class="list category-bars">
+        <% @budget_rows.each do |row| %>
+          <% over = row[:spent] > row[:planned] %>
+          <li class="cat-bar-row">
+            <div class="split">
+              <span class="cluster"><%= color_dot row[:category].color %><strong><%= row[:category].full_name %></strong><% if over %><span class="badge-pill is-bad"><%= t("dashboard.budget_over") %></span><% end %></span>
+              <span class="num text-muted"><%= t("dashboard.spent_of", spent: dashboard_currency(row[:spent]), planned: dashboard_currency(row[:planned])) %></span>
+            </div>
+            <%= progress_bar row[:percent], label: "#{row[:category].full_name}: #{row[:percent]}%", tone: (if over then :over elsif row[:percent] >= 80 then :warning end) %>
+          </li>
         <% end %>
       </ul>
-    </div>
-  </div>
-  <div class="health-trend">
-    <% @financial_health_trend.each do |point| %>
-      <div>
-        <span style="height: <%= [point[:score], 5].max %>%"></span>
-        <small><%= point[:label] %></small>
-      </div>
-    <% end %>
-  </div>
-</section>
-
-<section class="finance-cards" aria-label="<%= t('dashboard.cards_aria_label', default: 'Aylık Finans Kartları') %>">
-  <article class="metric-card">
-    <div class="metric-card-top">
-      <span class="metric-label"><%= t("dashboard.total_debt", default: "Toplam Borç") %></span>
-      <div class="metric-badge-icon icon-expense-badge">
-        <%= finance_svg_icon("budget") %>
-      </div>
-    </div>
-    <strong class="value-negative"><%= dashboard_currency @total_debt %></strong>
-    <span class="metric-note"><%= t("dashboard.remaining_active_debt", default: "Kalan aktif borç") %></span>
-  </article>
-  <article class="metric-card">
-    <div class="metric-card-top">
-      <span class="metric-label"><%= t("dashboard.total_balance", default: "Toplam Bakiye") %></span>
-      <div class="metric-badge-icon icon-cashflow-badge">
-        <%= finance_svg_icon("accounts") %>
-      </div>
-    </div>
-    <strong><%= dashboard_currency @total_balance %></strong>
-    <span class="metric-note"><%= current_panel_user.currency %> <%= @unconverted_balance_accounts.any? ? " · #{t('dashboard.pending_rates', default: 'Kur bekleyen hesaplar var')}" : "" %></span>
-  </article>
-  <!-- Gelir -->
-  <article class="metric-card">
-    <div class="metric-card-top">
-      <span class="metric-label"><%= t("dashboard.income", default: "Bu Ayki Gelir") %></span>
-      <div class="metric-badge-icon icon-income-badge">
-        <%= finance_svg_icon("income") %>
-      </div>
-    </div>
-    <strong class="value-positive"><%= dashboard_currency @income %></strong>
-    <span class="metric-note">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-      <%= t("dashboard.income_note", default: "Kayıtlı toplam gelir") %>
-    </span>
-  </article>
-
-  <!-- Gider -->
-  <article class="metric-card">
-    <div class="metric-card-top">
-      <span class="metric-label"><%= t("dashboard.expenses", default: "Bu Ayki Gider") %></span>
-      <div class="metric-badge-icon icon-expense-badge">
-        <%= finance_svg_icon("expense") %>
-      </div>
-    </div>
-    <strong class="value-negative"><%= dashboard_currency @expenses %></strong>
-    <span class="metric-note">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-      <%= t("dashboard.expenses_note", default: "Kayıtlı toplam harcama") %>
-    </span>
-  </article>
-
-  <!-- Net Nakit Akışı -->
-  <% net_cashflow = @income - @expenses %>
-  <article class="metric-card">
-    <div class="metric-card-top">
-      <span class="metric-label"><%= t("dashboard.net_cashflow", default: "Net Nakit Akışı") %></span>
-      <div class="metric-badge-icon icon-cashflow-badge">
-        <%= finance_svg_icon(net_cashflow >= 0 ? "income" : "expense") %>
-      </div>
-    </div>
-    <strong class="<%= net_cashflow >= 0 ? "value-positive" : "value-negative" %>">
-      <%= net_cashflow >= 0 ? "+" : "" %><%= dashboard_currency net_cashflow %>
-    </strong>
-    <span class="metric-note">
-      <%= t("dashboard.net_cashflow_note", default: "Gelir ile gider farkı") %>
-    </span>
-  </article>
-
-  <!-- Kalan Bütçe -->
-  <article class="metric-card">
-    <div class="metric-card-top">
-      <span class="metric-label"><%= t("dashboard.budget_remaining", default: "Kalan Bütçe") %></span>
-      <div class="metric-badge-icon icon-budget-badge">
-        <%= finance_svg_icon("budget") %>
-      </div>
-    </div>
-    <strong><%= @budget ? dashboard_currency(@budget.remaining) : t("dashboard.no_budget", default: "Bütçe Belirlenmedi") %></strong>
-    <span class="metric-note">
-      <%= @budget ? t("dashboard.budget_remaining_note", default: "Planlanan harcama limiti") : t("dashboard.no_budget_note", default: "Bu ay için plan yok") %>
-    </span>
-  </article>
-</section>
-
-<section class="dashboard-grid">
-  <!-- 6 Aylık Grafiği -->
-  <article class="panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("dashboard.cashflow_chart_title", default: "6 Aylık Nakit Akışı") %></h2>
-        <p><%= t("dashboard.cashflow_chart_subtitle", default: "Gelir ve gider karşılaştırma geçmişi") %></p>
-      </div>
-    </div>
-    <% maximum = @monthly_cash_flow.flat_map { |month| [month[:income], month[:expenses]] }.max.to_f %>
-    <% cashflow_chart_data = @monthly_cash_flow.map { |m| { label: m[:label], income: m[:income].to_f, expenses: m[:expenses].to_f } } %>
-    <% if maximum.positive? %>
-      <figure class="chart-figure">
-        <div class="chart-container">
-          <canvas id="cashflow-chart"
-                  role="img"
-                  tabindex="0"
-                  aria-label="<%= t('dashboard.chart_aria_label', default: 'Son altı ayın gelir, gider ve net nakit akışı grafiği') %>"
-                  aria-describedby="cashflow-data-table"
-                  data-label-income="<%= t('dashboard.chart_income', default: 'Gelir') %>"
-                  data-label-expense="<%= t('dashboard.chart_expense', default: 'Gider') %>"
-                  data-label-net="<%= t('dashboard.net_cashflow', default: 'Net Nakit Akışı') %>"></canvas>
-        </div>
-        <figcaption class="chart-caption"><%= t("dashboard.chart_caption", default: "Grafik üzerinde detayları görmek için üzerine gelin veya odaklanın.") %></figcaption>
-      </figure>
-
-      <table class="visually-hidden" id="cashflow-data-table">
-        <caption><%= t("dashboard.chart_table_caption", default: "Son altı ayın gelir, gider ve net nakit akışı") %></caption>
-        <thead>
-          <tr>
-            <th scope="col"><%= t("dashboard.month", default: "Ay") %></th>
-            <th scope="col"><%= t("dashboard.chart_income", default: "Gelir") %></th>
-            <th scope="col"><%= t("dashboard.chart_expense", default: "Gider") %></th>
-            <th scope="col"><%= t("dashboard.net_cashflow", default: "Net Nakit Akışı") %></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @monthly_cash_flow.each do |month| %>
-            <% net = month[:income].to_f - month[:expenses].to_f %>
-            <tr>
-              <th scope="row"><%= month[:label] %></th>
-              <td><%= dashboard_currency month[:income] %></td>
-              <td><%= dashboard_currency month[:expenses] %></td>
-              <td><%= dashboard_currency net %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-
-      <script type="application/json" id="cashflow-chart-data"><%= raw cashflow_chart_data.to_json %></script>
     <% else %>
-      <div class="empty-state">
-        <p><%= t("app.common.empty_state", default: "Grafiği görüntülemek için henüz işlem kaydı bulunmuyor.") %></p>
-        <%= link_to t("dashboard.first_transaction", default: "İlk işlemi ekle"), new_finance_transaction_path, class: "button button-secondary button-sm" %>
-      </div>
+      <div class="empty-state"><p><%= t("dashboard.no_budget_note") %></p><%= link_to t("dashboard.create_budget"), finance_budget_path(Date.current.strftime("%Y-%m")), class: "button button-secondary" %></div>
     <% end %>
-  </article>
+  </section>
 
-  <!-- Bütçe Durumu -->
-  <article class="panel budget-panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("dashboard.budget_status_title", default: "Bütçe Durumu") %></h2>
-        <p><%= t("dashboard.budget_status_subtitle", default: "Bu ay için hedeflenen harcama limiti") %></p>
-      </div>
-      <%= link_to t("dashboard.manage_budget", default: "Bütçeyi Yönet"), finance_budget_path(Date.current.strftime("%Y-%m")), class: "text-link" %>
-    </div>
-    <% if @budget %>
-      <% total_percent = @budget.planned_spending.positive? ? [(@budget.actual_spending / @budget.planned_spending * 100).round, 100].min : 0 %>
-      <% total_raw_percent = @budget.planned_spending.positive? ? (@budget.actual_spending / @budget.planned_spending * 100).round : 0 %>
-      
-      <!-- Kategori Seçim Dropdown'ı -->
-      <div class="budget-select-wrapper">
-        <div class="custom-budget-select-container">
-          <span class="dropdown-category-dot" id="budget-active-dot" style="background-color: #10B981;"></span>
-          <select id="budget-category-selector" class="budget-category-dropdown" aria-label="<%= t('dashboard.select_category', default: 'Kategori Seç') %>">
-            <option value="all" 
-                    data-name="<%= t('dashboard.total_budget', default: 'Tüm Bütçe (Genel Toplam)') %>"
-                    data-color="#10B981"
-                    data-spent="<%= @budget.actual_spending %>"
-                    data-planned="<%= @budget.planned_spending %>"
-                    data-remaining="<%= @budget.remaining %>"
-                    data-percent="<%= total_percent %>"
-                    data-raw-percent="<%= total_raw_percent %>"
-                    data-is-over="<%= @budget.remaining.negative? %>"
-                    data-badge="<%= @budget.remaining.negative? ? t('dashboard.budget_over', default: 'Aşıldı') : t('dashboard.budget_left', default: 'Kalan') %>"
-                    data-note="<%= @budget.remaining.negative? ? t('dashboard.budget_over_note', default: 'bütçe aşıldı') : t('dashboard.budget_left_note', default: 'kullanılabilir bütçe') %>">
-              🌐 <%= t("dashboard.total_budget", default: "Tüm Bütçe (Genel Toplam)") %>
-            </option>
-            <% if @budget_allocations_data.present? %>
-              <optgroup label="<%= t('dashboard.category_budgets', default: 'Kategori Bütçeleri') %>">
-                <% @budget_allocations_data.each do |cat_data| %>
-                  <option value="cat-<%= cat_data[:id] %>"
-                          data-name="<%= cat_data[:name] %>"
-                          data-color="<%= cat_data[:color] %>"
-                          data-spent="<%= cat_data[:spent] %>"
-                          data-planned="<%= cat_data[:planned] %>"
-                          data-remaining="<%= cat_data[:remaining] %>"
-                          data-percent="<%= cat_data[:percent] %>"
-                          data-raw-percent="<%= cat_data[:raw_percent] %>"
-                          data-is-over="<%= cat_data[:is_over] %>"
-                          data-badge="<%= cat_data[:is_over] ? t('dashboard.budget_over', default: 'Aşıldı') : t('dashboard.budget_left', default: 'Kalan') %>"
-                          data-note="<%= cat_data[:is_over] ? t('dashboard.budget_over_note', default: 'bütçe aşıldı') : t('dashboard.budget_left_note', default: 'kullanılabilir bütçe') %>">
-                    <%= cat_data[:name] %> (<%= dashboard_currency cat_data[:planned] %>)
-                  </option>
-                <% end %>
-              </optgroup>
-            <% end %>
-          </select>
-          <svg class="dropdown-chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-        </div>
-      </div>
-
-      <!-- Dinamik Bütçe Göstergesi -->
-      <div class="budget-active-display" id="budget-active-display">
-        <div class="budget-active-top">
-          <div class="budget-title-wrap">
-            <span class="budget-category-tag" id="budget-display-tag">
-              <span class="tag-dot" id="budget-tag-dot" style="background-color: #10B981;"></span>
-              <span id="budget-display-name"><%= t("dashboard.total_budget", default: "Tüm Bütçe (Genel Toplam)") %></span>
-            </span>
-          </div>
-          <span class="budget-percent-pill <%= "is-over" if @budget.remaining.negative? %>" id="budget-display-percent-pill">
-            %<span id="budget-display-percent-num"><%= total_raw_percent %></span>
-          </span>
-        </div>
-
-        <div class="budget-value">
-          <strong id="budget-display-spent"><%= dashboard_currency @budget.actual_spending %></strong>
-          <span id="budget-display-planned"> / <%= dashboard_currency @budget.planned_spending %></span>
-        </div>
-
-        <div class="progress-track" id="budget-progress-track" aria-label="<%= t('dashboard.budget_progress_aria_label', percent: total_percent, default: "Bütçe kullanımı: %#{total_percent}") %>">
-          <span id="budget-display-progress" class="progress-fill <%= "is-over" if @budget.actual_spending > @budget.planned_spending %>" style="width: <%= total_percent %>%;"></span>
-        </div>
-
-        <div class="budget-footer-info">
-          <span id="budget-display-badge" class="badge-pill <%= @budget.remaining.negative? ? "badge-status-defer" : "badge-status-comfortable" %>">
-            <%= @budget.remaining.negative? ? t("dashboard.budget_over", default: "Aşıldı") : t("dashboard.budget_left", default: "Kalan") %>
-          </span>
-          <span class="budget-note-text">
-            <strong id="budget-display-remaining"><%= dashboard_currency @budget.remaining.abs %></strong>
-            <span id="budget-display-note"><%= @budget.remaining.negative? ? t("dashboard.budget_over_note", default: "bütçe aşıldı") : t("dashboard.budget_left_note", default: "kullanılabilir bütçe") %></span>
-          </span>
-        </div>
-      </div>
-
-      <!-- Kategori Limitleri Hızlı Liste / Dağılım -->
-      <% if @budget_allocations_data.present? %>
-        <% attention_items = @budget_allocations_data.select { |item| item[:is_over] || item[:raw_percent] >= 80 } %>
-        <% if attention_items.any? %>
-          <section class="budget-attention" aria-label="Bütçe dikkat uyarıları">
-            <strong>Dikkat gerekli</strong>
-            <span><%= attention_items.map { |item| "#{item[:name]} (#{item[:raw_percent]}%)" }.join(", ") %></span>
-          </section>
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("dashboard.upcoming_title") %></h2><%= link_to t("app.pages.subscriptions"), finance_subscriptions_path, class: "text-link" %></div>
+    <% upcoming = @outlook.days.flat_map { |day| day[:upcoming].map { |entry| [day[:date], entry] } } %>
+    <% if upcoming.any? %>
+      <ul class="list">
+        <% upcoming.first(7).each do |date, entry| %>
+          <li class="list-row">
+            <time class="date-tile" datetime="<%= date.iso8601 %>"><strong><%= date.day %></strong><%= l(date, format: "%b") %></time>
+            <div class="list-main"><div class="list-title"><%= entry[:name] %></div><div class="list-meta"><%= t("dashboard.upcoming_kinds.#{entry[:kind]}") %></div></div>
+            <strong class="num <%= "value-positive" if entry[:direction] == :income %>"><%= "+" if entry[:direction] == :income %><%= dashboard_currency entry[:amount] %></strong>
+          </li>
         <% end %>
-        <div class="budget-categories-breakdown">
-          <div class="breakdown-header">
-            <h4><%= t("dashboard.category_budgets", default: "Kategori Bütçe Dağılımı") %></h4>
-            <span class="category-count-badge"><%= @budget_allocations_data.size %></span>
-          </div>
-          <div class="budget-chips-container">
-            <button type="button" class="budget-chip is-active" data-category-target="all" title="<%= t('dashboard.total_budget', default: 'Tüm Bütçe (Genel Toplam)') %>">
-              <span class="chip-color-dot" style="background-color: #10B981;"></span>
-              <span class="chip-name"><%= t("dashboard.filter_all", default: "Tümü") %></span>
-              <span class="chip-percent"><%= total_raw_percent %>%</span>
-            </button>
-            <% @budget_allocations_data.each do |item| %>
-              <% alert_class = item[:is_over] ? "is-over" : (item[:raw_percent] >= 80 ? "is-warning" : "") %>
-              <button type="button" class="budget-chip <%= alert_class %>" data-category-target="cat-<%= item[:id] %>" title="<%= item[:name] %>: <%= dashboard_currency item[:spent] %> / <%= dashboard_currency item[:planned] %>">
-                <span class="chip-color-dot" style="background-color: <%= item[:color] %>;"></span>
-                <span class="chip-name"><%= item[:short_name] %></span>
-                <span class="chip-percent"><%= item[:raw_percent] %>%</span>
-                <% if alert_class.present? %><span class="budget-alert-label"><%= item[:is_over] ? "Aşıldı" : "Uyarı" %></span><% end %>
-              </button>
-            <% end %>
-          </div>
-        </div>
-
-        <div class="category-bars" aria-label="<%= t('dashboard.category_progress_aria', default: 'Kategori bazlı harcama ilerlemesi') %>">
-          <% @budget_allocations_data.each do |item| %>
-            <div class="cat-bar-row">
-              <div class="cat-bar-head">
-                <span class="cat-bar-name">
-                  <span class="tag-dot" style="background-color: <%= item[:color] %>;"></span>
-                  <%= item[:name] %>
-                </span>
-                <span class="cat-bar-values">
-                  <strong class="<%= item[:is_over] ? 'value-negative' : '' %>"><%= dashboard_currency item[:spent] %></strong>
-                  <span class="cat-bar-planned">/ <%= dashboard_currency item[:planned] %></span>
-                </span>
-              </div>
-              <div class="progress-track" role="progressbar"
-                   aria-valuenow="<%= item[:percent] %>" aria-valuemin="0" aria-valuemax="100"
-                   aria-label="<%= item[:name] %>: <%= dashboard_currency item[:spent] %> / <%= dashboard_currency item[:planned] %>">
-                <span class="progress-fill <%= item[:is_over] ? 'is-over' : ('is-warning' if item[:raw_percent] >= 80) %>"
-                      data-target-width="<%= item[:percent] %>"
-                      style="width: 0%;"></span>
-              </div>
-            </div>
-          <% end %>
-        </div>
-      <% end %>
-
+      </ul>
     <% else %>
-      <div class="empty-state">
-        <p><%= t("dashboard.no_budget_note", default: "Bu ay için henüz bir harcama limiti belirlemediniz.") %></p>
-        <%= link_to t("dashboard.create_budget", default: "Bütçe Oluştur"), finance_budget_path(Date.current.strftime("%Y-%m")), class: "button button-secondary button-sm" %>
-      </div>
+      <div class="empty-state"><p><%= t("dashboard.upcoming_empty") %></p><%= link_to t("dashboard.add_subscription"), new_finance_subscription_path, class: "button button-secondary" %></div>
     <% end %>
-  </article>
-</section>
+  </section>
 
-<section class="dashboard-grid lower-grid">
-  <!-- Son İşlemler -->
-  <article class="panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("dashboard.recent_transactions", default: "Son İşlemler") %></h2>
-        <p><%= t("dashboard.recent_transactions_subtitle", default: "Hesaplarınızdaki en son hareketler") %></p>
-      </div>
-      <%= link_to t("dashboard.view_all", default: "Tümünü Gör"), finance_transactions_path, class: "text-link" %>
-    </div>
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("dashboard.recent_transactions") %></h2><%= link_to t("dashboard.view_all"), finance_transactions_path, class: "text-link" %></div>
     <%= render "personal_finance/transactions/list", transactions: @recent_transactions %>
-  </article>
+  </section>
 
-  <!-- Aktif Hedefler -->
-  <article class="panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("dashboard.active_goals", default: "Tasarruf Hedefleri") %></h2>
-        <p><%= t("dashboard.active_goals_subtitle", default: "Hedeflerinize olan ilerleme durumunuz") %></p>
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("dashboard.cashflow_chart_title") %></h2><%= link_to t("app.pages.spending_report"), finance_spending_report_path, class: "text-link" %></div>
+    <% if @monthly_cash_flow.any? { |month| month[:income].positive? || month[:expenses].positive? } %>
+      <div class="chart-box">
+        <canvas id="cashflow-chart" role="img" aria-label="<%= t("dashboard.chart_aria_label") %>" aria-describedby="cashflow-data-table" data-label-income="<%= t("dashboard.chart_income") %>" data-label-expense="<%= t("dashboard.chart_expense") %>"></canvas>
       </div>
-      <%= link_to t("dashboard.view_goals", default: "Hedefleri Gör"), finance_savings_goals_path, class: "text-link" %>
-    </div>
-    <%= render "personal_finance/savings_goals/list", savings_goals: @goals %>
-  </article>
-</section>
+      <details class="chart-data">
+        <summary><%= t("dashboard.show_table") %></summary>
+        <div class="table-wrap">
+          <table class="table" id="cashflow-data-table">
+            <thead><tr><th scope="col"><%= t("dashboard.month") %></th><th scope="col" class="num-col"><%= t("dashboard.chart_income") %></th><th scope="col" class="num-col"><%= t("dashboard.chart_expense") %></th><th scope="col" class="num-col"><%= t("dashboard.net_cashflow") %></th></tr></thead>
+            <tbody>
+              <% @monthly_cash_flow.each do |month| %>
+                <tr><th scope="row"><%= month[:label] %></th><td class="num-col"><%= dashboard_currency month[:income] %></td><td class="num-col"><%= dashboard_currency month[:expenses] %></td><td class="num-col"><%= dashboard_currency month[:income] - month[:expenses] %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <%= tag.script json_escape(@monthly_cash_flow.map { |month| {label: month[:label], income: month[:income].to_f, expenses: month[:expenses].to_f} }.to_json).html_safe, type: "application/json", id: "cashflow-chart-data" %>
+    <% else %>
+      <div class="empty-state"><p><%= t("dashboard.chart_empty") %></p><%= link_to t("dashboard.first_transaction"), new_finance_transaction_path, class: "button button-secondary" %></div>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("dashboard.active_goals") %></h2><%= link_to t("dashboard.view_goals"), finance_savings_goals_path, class: "text-link" %></div>
+    <% if @goals.any? %>
+      <ul class="list">
+        <% @goals.each do |goal| %>
+          <% percent = (goal.saved_amount / goal.target_amount * 100).round %>
+          <li class="cat-bar-row">
+            <div class="split"><%= link_to goal.name, finance_savings_goal_path(goal), class: "text-link" %><span class="num text-muted"><%= t("dashboard.spent_of", spent: dashboard_currency(goal.saved_amount), planned: dashboard_currency(goal.target_amount)) %></span></div>
+            <%= progress_bar percent, label: "#{goal.name}: #{percent}%" %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <div class="empty-state"><p><%= t("dashboard.goals_empty") %></p><%= link_to t("dashboard.add_goal"), new_finance_savings_goal_path, class: "button button-secondary" %></div>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("dashboard.health_score") %></h2><strong class="num"><%= t("dashboard.health_of_100", score: @financial_health.score) %></strong></div>
+    <%= progress_bar @financial_health.score, label: "#{t("dashboard.health_score")}: #{@financial_health.score}/100" %>
+    <ul class="health-suggestions"><% @financial_health.suggestions.each do |suggestion| %><li><%= suggestion %></li><% end %></ul>
+  </section>
+</div>

@@ -22,11 +22,11 @@ module PersonalFinance
     def data_size_matches_byte_size
       return unless file.attached? && byte_size.present? && file.blob.byte_size != byte_size
 
-      errors.add(:file, "must match byte_size")
+      errors.add(:file, :invalid)
     end
 
     def file_is_attached
-      errors.add(:file, "must be attached") unless file.attached?
+      errors.add(:file, :blank) unless file.attached?
     end
   end
 end

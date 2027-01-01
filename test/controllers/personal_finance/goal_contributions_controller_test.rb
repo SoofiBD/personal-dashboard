@@ -18,7 +18,7 @@ class PersonalFinance::GoalContributionsControllerTest < PersonalFinance::Integr
     get finance_savings_goal_path(@goal)
     assert_response :success
     assert_select ".goal-contribution-list", text: /Monthly save/
-    assert_select ".recurring-badge", text: /Bağlantılı transfer/
+    assert_select ".goal-contribution-list .badge-pill", text: /Savings/
   end
 
   test "rejects a goal link for a non-transfer transaction" do

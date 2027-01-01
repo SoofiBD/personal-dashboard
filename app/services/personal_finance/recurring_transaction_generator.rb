@@ -5,6 +5,8 @@ module PersonalFinance
     def self.generate_due_for(user, through: Date.current)
       RecurringRule.where(user: user).active.find_each do |rule|
         generate_due_for_rule(rule, through: through)
+      rescue ActiveRecord::RecordInvalid => error
+        Rails.logger.error("Recurring rule #{rule.id} skipped: #{error.message}")
       end
     end
 

@@ -5,12 +5,14 @@ module PersonalFinance
     def initialize(user, months: 6, baseline_income: nil, baseline_expenses: nil)
       @user = user
       @months = [months.to_i, 3].max.clamp(3, 6)
-      @baseline_income = baseline_income || historical_transactions.income.sum(:amount) / 3.0
-      @baseline_expenses = baseline_expenses || historical_transactions.expense.sum(:amount) / 3.0
+      # Recurring transactions are projected from their rules instead.
+      averages = MonthlyAverages.new(user, Transaction.where(is_recurring: false))
+      @baseline_income = baseline_income || averages.income
+      @baseline_expenses = baseline_expenses || averages.expenses
     end
 
     def starting_balance
-      @starting_balance ||= Account.where(user: @user, is_active: true).sum(&:current_balance).to_f
+      @starting_balance ||= Account.total_balance(@user).to_f
     end
 
     def projection
@@ -49,41 +51,24 @@ module PersonalFinance
 
     private
 
-    def historical_transactions
-      @historical_transactions ||= Transaction.where(user: @user, is_recurring: false, occurred_on: 3.months.ago.to_date..Date.current)
-    end
-
     def future_months
       @future_months ||= months.times.map { |offset| Date.current.next_month.beginning_of_month + offset.months }
     end
 
     def recurring_for(month)
-      income = 0.0
-      expenses = 0.0
-      RecurringRule.where(user: @user).active.find_each do |rule|
-        occurrences_for(rule, month).each do
-          income += rule.amount.to_f if rule.income?
-          expenses += rule.amount.to_f if rule.expense?
-        end
+      totals = {"income" => 0.0, "expense" => 0.0}
+      recurring_rules.each do |rule, amount|
+        totals[rule.kind] += amount.to_f * rule.upcoming_occurrences(month.all_month).size
       end
-      [income, expenses]
+      totals.values
     end
 
-    def occurrences_for(rule, month)
-      date = rule.next_occurrence_on
-      generated_count = rule.generated_count
-      occurrences = []
-      while date <= month.end_of_month && rule_can_occur?(rule, date, generated_count)
-        occurrences << date if date >= month
-        generated_count += 1
-        date = rule.advance_date(date)
+    # Rules with their amount in the user's currency; nil (counted as 0) when there is no rate.
+    def recurring_rules
+      @recurring_rules ||= begin
+        converter = CurrencyConverter.new(@user)
+        RecurringRule.active.where(user: @user, kind: %w[income expense]).includes(:account).map { |rule| [rule, converter.convert(rule.amount, rule.account.currency)] }
       end
-      occurrences
-    end
-
-    def rule_can_occur?(rule, date, generated_count)
-      (rule.recurrence_end_date.blank? || date <= rule.recurrence_end_date) &&
-        (rule.recurrence_count.blank? || generated_count < rule.recurrence_count)
     end
 
     def goal_contributions_for(remaining_goals)

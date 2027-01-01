@@ -48,7 +48,7 @@ class PersonalFinance::DocumentAssetsControllerTest < PersonalFinance::Integrati
   test "worker failure keeps the original available" do
     client = Object.new
     def client.crop_image(**)
-      raise PdfConversionClient::Error, "Service unavailable"
+      raise PdfConversionClient::Error.new(:unavailable)
     end
     PdfConversionClient.stub(:new, client) do
       patch @path, params: {left: 0, top: 0, width: 10, height: 10}, as: :json
@@ -63,8 +63,8 @@ class PersonalFinance::DocumentAssetsControllerTest < PersonalFinance::Integrati
     assert_select "button[data-crop-image][data-asset-url='#{@path}']"
     assert_select "dialog[data-image-crop-dialog]"
     assert_select "input[data-crop-field]", count: 4
-    assert_select "[data-document-workspace]" do |elements|
-      assert_equal @path, JSON.parse(elements.first["data-document-assets"])["figure.png"]
+    assert_select "[data-mde-assets]" do |elements|
+      assert_equal @path, JSON.parse(elements.first["data-mde-assets"])["figure.png"]
     end
   end
 

@@ -27,9 +27,9 @@ module PersonalFinance
     private
 
     def validate!
-      raise Error, "Transfer accounts must be different." if @source_account == @destination_account
-      raise Error, "Transfer accounts must belong to the same user." unless [@source_account, @destination_account].all? { |account| account.user_id == @user.id }
-      raise Error, "Transfers currently require matching account currencies." unless @source_account.currency == @destination_account.currency
+      raise Error, I18n.t("backend.personal_finance.transfers.same_account") if @source_account == @destination_account
+      raise Error, I18n.t("backend.personal_finance.transfers.other_user") unless [@source_account, @destination_account].all? { |account| account.user_id == @user.id }
+      raise Error, I18n.t("backend.personal_finance.transfers.different_currencies") unless @source_account.currency == @destination_account.currency
     end
   end
 end

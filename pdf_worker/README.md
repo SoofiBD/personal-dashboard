@@ -59,8 +59,9 @@ Markdown max 10 MB, max 50 images, filenames `[a-zA-Z0-9][a-zA-Z0-9._-]*`.
 
 ## Errors
 
-`413`/`422` carry `{"detail": "<Turkish message>"}`; Rails shows that text to
-the user. `401` means a missing or wrong key. Rails maps anything else to a
+`413`/`422` carry `{"detail": "<code>"}`, for example `encrypted` or `no_text`. Rails
+translates the code with `document_conversions.errors.<code>`, so a new code needs a
+text in `config/locales/tr.yml` and `en.yml`. `401` means a missing or wrong key. Rails maps anything else to a
 generic "service unavailable" message.
 
 ## Limits and resources

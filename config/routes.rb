@@ -26,7 +26,7 @@ Rails.application.routes.draw do
   get "password/recovery", to: "passwords#recovery", as: :password_recovery
   post "password/recovery", to: "passwords#recover", as: :recover_password
 
-  root to: "home#show"
+  root to: redirect("/finance", status: 302)
 
   scope :learning, module: :learning, as: :learning do
     root to: "workspace#index"

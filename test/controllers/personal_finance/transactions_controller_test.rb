@@ -34,8 +34,8 @@ class PersonalFinance::TransactionsControllerTest < PersonalFinance::Integration
   test "should get index with all transactions" do
     get finance_transactions_path
     assert_response :success
-    assert_select ".transaction-category", text: /Weekly groceries buy/
-    assert_select ".transaction-category", text: /Monthly payout salary/
+    assert_select ".list-title", text: /Weekly groceries buy/
+    assert_select ".list-title", text: /Monthly payout salary/
   end
 
   test "paginates transaction results while preserving the requested page" do
@@ -46,51 +46,51 @@ class PersonalFinance::TransactionsControllerTest < PersonalFinance::Integration
     get finance_transactions_path(page: 2)
 
     assert_response :success
-    assert_select ".finance-item-row", count: 1
+    assert_select ".tx-row", count: 1
     assert_select ".pagination a", text: "1"
   end
 
   test "should filter by search query" do
     get finance_transactions_path(q: "groceries")
     assert_response :success
-    assert_select ".transaction-category", text: /Weekly groceries buy/
-    assert_select ".transaction-category", text: /Monthly payout salary/, count: 0
+    assert_select ".list-title", text: /Weekly groceries buy/
+    assert_select ".list-title", text: /Monthly payout salary/, count: 0
   end
 
   test "should filter by transaction kind" do
     get finance_transactions_path(kind: "income")
     assert_response :success
-    assert_select ".transaction-category", text: /Monthly payout salary/
-    assert_select ".transaction-category", text: /Weekly groceries buy/, count: 0
+    assert_select ".list-title", text: /Monthly payout salary/
+    assert_select ".list-title", text: /Weekly groceries buy/, count: 0
   end
 
   test "should filter by account" do
     other_account = PersonalFinance::Account.create!(user: @user, name: "Cash", kind: :cash, opening_balance: 100)
     get finance_transactions_path(account_id: other_account.id)
     assert_response :success
-    assert_select ".transaction-category", count: 0
+    assert_select ".list-title", count: 0
   end
 
   test "should filter by date range" do
     get finance_transactions_path(from: (Date.current - 2.days).to_s, to: Date.current.to_s)
     assert_response :success
-    assert_select ".transaction-category", text: /Monthly payout salary/
-    assert_select ".transaction-category", text: /Weekly groceries buy/, count: 0
+    assert_select ".list-title", text: /Monthly payout salary/
+    assert_select ".list-title", text: /Weekly groceries buy/, count: 0
   end
 
   test "should filter by category" do
     get finance_transactions_path(category_id: [@category_food.id.to_s])
     assert_response :success
-    assert_select ".transaction-category", text: /Weekly groceries buy/
-    assert_select ".transaction-category", text: /Monthly payout salary/, count: 0
+    assert_select ".list-title", text: /Weekly groceries buy/
+    assert_select ".list-title", text: /Monthly payout salary/, count: 0
   end
 
   test "should filter by tag" do
     get finance_transactions_path(tag_id: @tag.id)
 
     assert_response :success
-    assert_select ".transaction-tag", text: "Vacation"
-    assert_select ".transaction-category", text: /Monthly payout salary/, count: 0
+    assert_select ".tx-tag", text: "Vacation"
+    assert_select ".list-title", text: /Monthly payout salary/, count: 0
   end
 
   test "creates transaction with comma-separated tags" do
@@ -145,5 +145,65 @@ class PersonalFinance::TransactionsControllerTest < PersonalFinance::Integration
 
     assert_response :success
     assert_equal 27, CSV.parse(response.body.delete_prefix("\uFEFF")).size
+  end
+
+  test "groups transactions by day and keeps the export link in step with the filters" do
+    get finance_transactions_path(kind: "expense", q: "groceries")
+
+    assert_select ".tx-day", count: 1
+    assert_select ".tx-day-heading time[datetime='#{@t1.occurred_on.iso8601}']"
+    assert_select "#transaction-results a[href='#{finance_transactions_path(format: :csv, kind: "expense", q: "groceries")}']"
+    assert_select ".tx-chips a[href='#{finance_transactions_path(q: "groceries")}']", text: "Gider"
+    assert_select ".tx-chips a[href='#{finance_transactions_path(kind: "expense")}']", text: /groceries/
+  end
+
+  test "a broken filter address still shows the page" do
+    get finance_transactions_path(from: "2026-02-31", account_id: "unknown", kind: "unknown", category_id: ["unknown"])
+
+    assert_response :success
+  end
+
+  test "transfers say where the money went and are not shown as income" do
+    savings = PersonalFinance::Account.create!(user: @user, name: "Savings", kind: :savings, opening_balance: 0)
+    outbound, inbound = PersonalFinance::TransferRecorder.call(user: @user, source_account: @account, destination_account: savings, amount: 120, occurred_on: Date.current)
+
+    get finance_transactions_path(kind: "transfer")
+
+    assert_select ".tx-row", count: 2
+    assert_select ".tx-row", text: /Card hesabından çıktı/
+    assert_select ".tx-row", text: /Savings hesabına geldi/
+    assert_select ".tx-amount", text: "120,00 TRY", count: 2
+    assert_select ".tx-amount.value-positive", count: 0
+
+    get edit_finance_transaction_path(outbound)
+    assert_select "form[action='#{finance_transaction_path(outbound)}'] button[data-confirm]"
+    assert_select ".tx-form", count: 0
+    assert_predicate inbound, :persisted?
+  end
+
+  test "a rejected transaction keeps what was typed" do
+    post finance_transactions_path, params: {transaction: {financial_account_id: @account.id, kind: "expense", amount: 0, occurred_on: Date.current, tag_names: "Vacation, Work"}}
+
+    assert_response :unprocessable_entity
+    assert_select ".form-errors"
+    assert_select "input[name='transaction[tag_names]'][value='Vacation, Work']"
+  end
+
+  test "imports a CSV in three steps and explains rejected rows" do
+    csv = "Tarih,Tutar,Tür,Kategori,Not\n2026-01-31,125.50,gider,Food,Import lunch\n2026-13-45,10,gider,Food,Bad date\n"
+    file = Rack::Test::UploadedFile.new(StringIO.new(csv), "text/csv", original_filename: "bank.csv")
+
+    post import_finance_transactions_path, params: {csv_file: file, financial_account_id: @account.id}
+    assert_response :success
+    assert_select "#column_mapping_date option[selected]", text: "Tarih"
+    assert_select "#column_mapping_amount option[selected]", text: "Tutar"
+
+    import = PersonalFinance::TransactionImport.where(user: @user).order(:created_at).last
+    post preview_import_finance_transactions_path, params: {import_id: import.id, column_mapping: {date: "Tarih", amount: "Tutar", type: "Tür", category: "Kategori", note: "Not"}}
+    assert_response :success
+    assert_select ".import-error", text: /tarih/i
+
+    assert_difference("PersonalFinance::Transaction.count", 1) { post confirm_import_finance_transactions_path, params: {import_id: import.id} }
+    assert_select ".import-error", count: 1
   end
 end

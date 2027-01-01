@@ -31,7 +31,7 @@ A modern, self-hosted, modular personal dashboard application built with **Ruby 
 
 ## 💡 Overview & Architecture
 
-The application is engineered as a modular dashboard hub. While the initial focus is **Personal Finance Management**, the core host application is designed to easily plug in new domain modules (AI workflows, document tools, etc.) with clean domain boundaries.
+One Rails application with four areas: personal finance, documents, learning and an assistant. It opens on the finance overview, and every area shares one navigation and one design system ([MASTER.md](design-system/personal-dashboard/MASTER.md)).
 
 ```
 personal-dashboard/
@@ -48,7 +48,7 @@ personal-dashboard/
 ## ✨ Current Features
 
 ### 💰 Personal Finance Engine (`PersonalFinance`)
-- **Interactive Financial Dashboard:** Overview of total balance, monthly income, expenses, and net cash flow.
+- **Overview:** What is left to spend this month, a day-by-day month strip with upcoming payments, and total balance, income, expenses and debt.
 - **Budget Tracking & Management:** Set category budgets, monitor live progress with dynamic visual progress bars, and track remaining allowances.
 - **Transactions & Accounts:** Record and categorize expenses/incomes across bank accounts, cash, and credit cards.
 - **Category Analytics:** Clear insights into spending distribution and category breakdowns.

@@ -41,8 +41,8 @@ module PersonalFinance
         category_id: category&.id,
         kind: "expense",
         amount: @purchase_plan.price,
-        occurred_on: @purchase_plan.planned_on || Date.current,
-        note: "Satın Alma: #{@purchase_plan.name}"
+        occurred_on: params[:occurred_on].presence || Date.current,
+        note: I18n.t("backend.personal_finance.purchase_plans.transaction_note", name: @purchase_plan.name)
       )
       if transaction.save
         redirect_to finance_purchase_plan_path(@purchase_plan), notice: t("purchase_plans.flash.converted", default: "Plan bir işleme dönüştürüldü.")
@@ -64,8 +64,8 @@ module PersonalFinance
     end
 
     def save_or_render
-      if @purchase_plan.save
-        redirect_to(finance_purchase_plans_path, notice: t("purchase_plans.flash.saved", default: "Purchase plan saved."))
+      if @purchase_plan.save(context: :form)
+        redirect_to(finance_purchase_plan_path(@purchase_plan), notice: t("purchase_plans.flash.saved", default: "Purchase plan saved."))
       else
         render((action_name == "update") ? :edit : :new, status: :unprocessable_entity)
       end

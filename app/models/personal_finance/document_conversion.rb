@@ -48,7 +48,7 @@ module PersonalFinance
     def source_pdf_size_is_allowed
       return unless source_pdf.attached? && source_pdf.blob.byte_size > MAX_SOURCE_PDF_BYTES
 
-      errors.add(:source_pdf, "must be 25 MB or smaller")
+      errors.add(:source_pdf, :pdf_too_large)
     end
   end
 end

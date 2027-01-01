@@ -1,6 +1,10 @@
 module PersonalFinance
   class DocumentConversionsController < ApplicationController
+    # The worker answers within 3 minutes; a job still "processing" after this was lost (e.g. a restart).
+    STALLED_AFTER = 15.minutes
+
     skip_before_action :ensure_onboarding_completed
+    before_action :fail_stalled_conversions, only: %i[index show]
 
     def index
       @document_conversions = recent_conversions
@@ -11,28 +15,34 @@ module PersonalFinance
       upload = params[:pdf_file]
       @document_conversion = owned(DocumentConversion).new(
         status: "processing",
-        source_filename: File.basename(upload.try(:original_filename).to_s),
+        source_filename: upload_filename(upload),
         custom_notes: document_conversion_params[:custom_notes],
         conversion_options: conversion_options
       )
-      return render_invalid_upload("must be a PDF file") unless pdf_upload?(upload)
+      error = upload_error(upload)
+      return render_invalid_upload(error) if error
 
       @document_conversion.source_pdf.attach(upload)
       return render_invalid_upload unless @document_conversion.save
 
       PdfDocumentConversionJob.perform_later(@document_conversion.id, annotation_mode)
       audit_security_event("document_conversion_queued", conversion_id: @document_conversion.id, bytes: upload.size)
-      redirect_to finance_document_conversion_path(@document_conversion), notice: "PDF dönüşümü sıraya alındı. Tamamlandığında çalışma alanı hazır olacak."
+      redirect_to finance_document_conversion_path(@document_conversion), notice: t("document_conversions.queued")
     end
 
+    # The processing page polls the JSON version and reloads once when the status changes.
     def show
       @document_conversion = owned(DocumentConversion).find(params[:id])
+      respond_to do |format|
+        format.html
+        format.json { render json: {status: @document_conversion.status} }
+      end
     end
 
     def source_pdf
       document_conversion = owned(DocumentConversion).find(params[:id])
       unless document_conversion.source_pdf_available?
-        return redirect_to finance_document_conversion_path(document_conversion), alert: "Bu dönüşüm için kaynak PDF saklanmamış."
+        return redirect_to finance_document_conversion_path(document_conversion), alert: t("document_conversions.errors.source_missing")
       end
 
       send_data document_conversion.source_pdf.download,
@@ -52,19 +62,19 @@ module PersonalFinance
     def destroy
       document_conversion = owned(DocumentConversion).find(params[:id])
       document_conversion.destroy!
-      redirect_to finance_document_conversions_path, notice: "Dönüşüm, kaynak PDF ve çıkarılan görseller silindi."
+      redirect_to finance_document_conversions_path, notice: t("document_conversions.deleted")
     end
 
     def reprocess
       document_conversion = owned(DocumentConversion).find(params[:id])
       unless document_conversion.source_pdf_available?
-        return redirect_to finance_document_conversion_path(document_conversion), alert: "Bu dönüşüm için kaynak PDF saklanmamış."
+        return redirect_to finance_document_conversion_path(document_conversion), alert: t("document_conversions.errors.source_missing")
       end
 
       document_conversion.update!(status: "processing", conversion_options: conversion_options(saved_options: document_conversion.conversion_options))
       PdfDocumentConversionJob.perform_later(document_conversion.id, annotation_mode)
       audit_security_event("document_conversion_requeued", conversion_id: document_conversion.id)
-      redirect_to finance_document_conversion_path(document_conversion), notice: "PDF güncel ayarlarla yeniden işlenmek üzere sıraya alındı."
+      redirect_to finance_document_conversion_path(document_conversion), notice: t("document_conversions.queued")
     end
 
     def export_zip
@@ -81,7 +91,8 @@ module PersonalFinance
       document_conversion = owned(DocumentConversion).completed.find(params[:id])
       body = PdfConversionClient.new.export(
         format,
-        markdown_content: params[:markdown_content].presence || document_conversion.markdown_content,
+        # Browsers submit form text with CRLF line endings.
+        markdown_content: params[:markdown_content].presence&.gsub("\r\n", "\n") || document_conversion.markdown_content,
         source_filename: document_conversion.source_filename,
         assets: document_conversion.assets
       )
@@ -95,16 +106,27 @@ module PersonalFinance
       owned(DocumentConversion).order(created_at: :desc).limit(20)
     end
 
-    def pdf_upload?(upload)
-      return false unless upload.respond_to?(:read)
+    def fail_stalled_conversions
+      owned(DocumentConversion).processing.where(updated_at: ...STALLED_AFTER.ago).find_each { |conversion| conversion.fail!("internal") }
+    end
+
+    # macOS sends decomposed letters ("u" + "¨"); downloads and search need the composed form.
+    def upload_filename(upload)
+      File.basename(upload.try(:original_filename).to_s.scrub).unicode_normalize(:nfc)
+    end
+
+    # Returns a key under document_conversions.errors, or nil for a usable PDF.
+    def upload_error(upload)
+      return :missing_file unless upload.respond_to?(:read)
+      return :file_too_large if upload.size > DocumentConversion::MAX_SOURCE_PDF_BYTES
 
       magic = upload.read(5)
       upload.rewind
-      magic == "%PDF-"
+      :not_pdf unless magic == "%PDF-"
     end
 
-    def render_invalid_upload(message = nil)
-      @document_conversion.errors.add(:source_pdf, message) if message
+    def render_invalid_upload(error = nil)
+      @document_conversion.errors.add(:base, t("document_conversions.errors.#{error}")) if error
       @document_conversions = recent_conversions
       render :index, status: :unprocessable_entity
     end

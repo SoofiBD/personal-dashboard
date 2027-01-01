@@ -1,0 +1,15 @@
+<%# locals: (form:, min_count: 1, min_date: nil) -%>
+<div class="form-grid">
+  <div class="form-group">
+    <%= form.label :recurrence_interval, t("recurring_rules.interval") %>
+    <%= form.select :recurrence_interval, %w[weekly biweekly monthly yearly].map { |value| [t("recurring_rules.intervals.#{value}"), value] }, selected: form.object.recurrence_interval || "monthly" %>
+  </div>
+  <div class="form-group">
+    <%= form.label :recurrence_end_date, t("recurring_rules.end_date") %>
+    <%= form.date_field :recurrence_end_date, min: min_date %>
+  </div>
+  <div class="form-group">
+    <%= form.label :recurrence_count, t("recurring_rules.count") %>
+    <%= form.number_field :recurrence_count, min: min_count, step: 1, inputmode: "numeric" %>
+  </div>
+</div>

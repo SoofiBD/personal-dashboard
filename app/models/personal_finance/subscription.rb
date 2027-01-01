@@ -21,8 +21,18 @@ module PersonalFinance
       monthly? ? amount * 12 : amount
     end
 
+    # renewal_on is entered once; later renewals are counted from it so that 31 January does not drift.
+    def next_renewal_on(from = Date.current)
+      return renewal_on if renewal_on.nil? || renewal_on >= from
+
+      step = yearly? ? 12 : 1
+      periods = ((from.year * 12 + from.month) - (renewal_on.year * 12 + renewal_on.month)) / step
+      date = months_later(renewal_on, periods * step, renewal_on.day)
+      (date >= from) ? date : months_later(renewal_on, (periods + 1) * step, renewal_on.day)
+    end
+
     def upcoming_renewal?
-      renewal_on.present? && renewal_on.between?(Date.current, Date.current + 14.days)
+      renewal_on.present? && next_renewal_on <= Date.current + 14.days
     end
 
     def potentially_cancellable?
@@ -33,7 +43,7 @@ module PersonalFinance
 
     def recurring_rule_belongs_to_user
       return unless recurring_rule
-      errors.add(:recurring_rule, "is invalid") unless recurring_rule.user_id == user_id && recurring_rule.expense?
+      errors.add(:recurring_rule, :invalid) unless recurring_rule.user_id == user_id && recurring_rule.expense?
     end
   end
 end

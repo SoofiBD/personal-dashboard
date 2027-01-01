@@ -1,0 +1,90 @@
+# The Turkish side of the messages Rails ships in English.
+tr:
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      model_invalid: "Kayıt doğrulanamadı: %{errors}"
+      inclusion: listede yok
+      exclusion: kullanılamaz
+      invalid: geçersiz
+      confirmation: "%{attribute} ile eşleşmiyor"
+      accepted: kabul edilmeli
+      empty: boş bırakılamaz
+      blank: boş bırakılamaz
+      present: boş olmalı
+      too_long: "en fazla %{count} karakter olabilir"
+      password_too_long: çok uzun
+      too_short: "en az %{count} karakter olmalı"
+      wrong_length: "%{count} karakter olmalı"
+      not_a_number: bir sayı olmalı
+      not_an_integer: tam sayı olmalı
+      greater_than: "%{count} değerinden büyük olmalı"
+      greater_than_or_equal_to: "en az %{count} olmalı"
+      equal_to: "%{count} olmalı"
+      less_than: "%{count} değerinden küçük olmalı"
+      less_than_or_equal_to: "en fazla %{count} olabilir"
+      other_than: "%{count} olamaz"
+      in: "%{count} aralığında olmalı"
+      odd: tek sayı olmalı
+      even: çift sayı olmalı
+      required: seçilmeli
+      taken: zaten kullanılıyor
+      pdf_too_large: en fazla 25 MB olabilir
+      too_large_to_review: güvenle incelenemeyecek kadar büyük
+  attributes:
+    account: Hesap
+    allocation_data: Kategori dağılımı
+    amount: Tutar
+    base_currency: Kaynak para birimi
+    category: Kategori
+    color: Renk
+    contributed_on: Katkı tarihi
+    currency: Para birimi
+    difficulty: Zorluk
+    down_payment: Peşinat
+    ends_on: Bitiş
+    estimated_minutes: Tahmini süre
+    file: Dosya
+    filename: Dosya adı
+    interest_rate: Faiz oranı
+    item: Çalışma
+    kind: Tür
+    last_used_on: Son kullanım
+    linked_transaction: Bağlı işlem
+    minutes: Süre
+    monthly_contribution: Aylık katkı
+    monthly_cost: Aylık maliyet
+    monthly_payment: Aylık ödeme
+    name: Ad
+    next_payment_on: Sonraki ödeme
+    note: Not
+    notes: Notlar
+    occurred_on: Tarih
+    opening_balance: Açılış bakiyesi
+    paid_on: Ödeme tarihi
+    parent: Üst kategori
+    payload: İçerik
+    planned_amount: Planlanan tutar
+    planned_income: Planlanan gelir
+    position: Sıra
+    price: Fiyat
+    quote_currency: Hedef para birimi
+    rate: Kur
+    recurrence_count: Tekrar sayısı
+    recurrence_end_date: Bitiş tarihi
+    recurring_rule: Tekrar planı
+    remaining_amount: Kalan borç
+    remaining_installments: Kalan taksit
+    renewal_on: Yenilenme tarihi
+    savings_goal: Hedef
+    source_csv: CSV dosyası
+    source_pdf: PDF dosyası
+    starting_amount: Başlangıç tutarı
+    starts_on: Başlangıç
+    status: Durum
+    target_amount: Hedef tutar
+    target_date: Hedef tarih
+    title: Başlık
+    total_amount: Toplam borç
+    transfer_direction: Transfer yönü
+    user: Kullanıcı

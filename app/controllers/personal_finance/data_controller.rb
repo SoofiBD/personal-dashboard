@@ -37,15 +37,22 @@ module PersonalFinance
 
     def import
       upload = params[:backup_file]
-      raise FinancialBackupRestorer::InvalidBackup, "Select a JSON backup file" unless upload
-      raise FinancialBackupRestorer::InvalidBackup, "Backup files must be 10 MB or smaller" if upload.size > 10.megabytes
+      raise FinancialBackupRestorer::InvalidBackup, t("data_backup.file_missing") unless upload.respond_to?(:read)
+      raise FinancialBackupRestorer::InvalidBackup, t("data_backup.file_too_large") if upload.size > 10.megabytes
 
       payload = JSON.parse(upload.read)
+      raise FinancialBackupRestorer::InvalidBackup, t("data_backup.file_invalid") unless payload.is_a?(Hash)
+
       FinancialBackupRestorer.new(current_panel_user, payload).call
       audit_security_event("financial_data_imported", bytes: upload.size)
-      redirect_to finance_data_path, notice: "Financial backup restored."
-    rescue JSON::ParserError, FinancialBackupRestorer::InvalidBackup, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => error
-      redirect_to finance_data_path, alert: "Backup could not be restored: #{error.message}"
+      redirect_to finance_data_path, notice: t("data_backup.restored")
+    rescue JSON::ParserError, EncodingError
+      redirect_to finance_data_path, alert: t("data_backup.restore_failed", reason: t("data_backup.file_invalid"))
+    rescue FinancialBackupRestorer::InvalidBackup, ActiveRecord::RecordInvalid => error
+      redirect_to finance_data_path, alert: t("data_backup.restore_failed", reason: error.message)
+    rescue ActiveRecord::ActiveRecordError, ActiveModel::UnknownAttributeError, ArgumentError => error
+      Rails.logger.warn(event: "backup_restore_failed", error_class: error.class.name)
+      redirect_to finance_data_path, alert: t("data_backup.restore_failed", reason: t("data_backup.records_rejected"))
     end
 
     private

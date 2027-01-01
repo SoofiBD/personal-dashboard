@@ -1,0 +1,75 @@
+<%# locals: (conversion:) %>
+<% content_for :module_js do %>
+  <%= stylesheet_link_tag "md-editor/md-editor" %>
+  <%= javascript_include_tag "md-editor/md-editor.bundle", defer: true %>
+<% end %>
+<% assets = conversion.assets.to_a %>
+<% asset_map = assets.to_h { |asset| [asset.filename, finance_document_conversion_asset_path(conversion, asset)] } %>
+<section class="panel stack" data-document-workspace aria-labelledby="workspace-title">
+  <div class="split">
+    <h2 id="workspace-title"><%= t("document_conversions.workspace") %></h2>
+    <div class="cluster">
+      <button class="button button-secondary button-sm" type="button" data-copy-markdown><%= t("document_conversions.copy_markdown") %></button>
+      <%# Multipart, because Rack rejects url-encoded bodies over 4 MB. %>
+      <% %i[html zip].each do |format| %>
+        <%= form_with url: public_send(:"export_#{format}_finance_document_conversion_path", conversion), multipart: true do |form| %>
+          <%= form.hidden_field :markdown_content, value: conversion.markdown_content, id: nil, data: {mde_export: true} %>
+          <button type="submit" class="button button-secondary button-sm"><%= t("document_conversions.download_#{format}") %></button>
+        <% end %>
+      <% end %>
+      <button class="button button-primary button-sm" type="button" data-save-markdown data-save-url="<%= finance_document_conversion_path(conversion) %>"><%= t("document_conversions.save_changes") %></button>
+    </div>
+  </div>
+  <p class="workspace-feedback" data-workspace-feedback role="status"></p>
+  <div data-md-editor="workspace" data-mde-assets="<%= asset_map.to_json %>" data-mde-strings="<%= t("document_conversions.editor").to_json %>">
+    <textarea class="visually-hidden" data-mde-source aria-hidden="true" tabindex="-1"><%= conversion.markdown_content %></textarea>
+    <div data-mde-app></div>
+  </div>
+</section>
+
+<% if assets.any? %>
+  <section class="panel" aria-labelledby="document-gallery-title">
+    <div class="panel-header"><h2 id="document-gallery-title"><%= t("document_conversions.extracted_images_title") %></h2></div>
+    <div class="document-gallery">
+      <% assets.each do |asset| %>
+        <% path = asset_map.fetch(asset.filename) %>
+        <figure>
+          <%= link_to path, target: "_blank", rel: "noopener" do %>
+            <%= image_tag path, loading: "lazy", alt: t("document_conversions.page_image_alt", page: asset.page_number, filename: asset.filename) %>
+          <% end %>
+          <figcaption class="split">
+            <span class="text-muted"><%= t("document_conversions.page_image", page: asset.page_number) %></span>
+            <span class="cluster">
+              <button type="button" class="button button-secondary button-sm" data-crop-image data-asset-url="<%= path %>"><%= t("document_conversions.crop.open") %></button>
+              <button type="button" class="button button-secondary button-sm" data-insert-image data-image-filename="<%= asset.filename %>" data-image-alt="<%= t("document_conversions.page_image", page: asset.page_number) %>"><%= t("document_conversions.insert_to_markdown") %></button>
+            </span>
+          </figcaption>
+        </figure>
+      <% end %>
+    </div>
+  </section>
+  <%= render "image_editor" %>
+  <%= javascript_include_tag "document_image_editor", defer: true, nonce: csp_nonce %>
+<% end %>
+
+<% stats = conversion.processing_stats || {} %>
+<section class="panel document-stats" aria-label="<%= t("document_conversions.summary_title") %>">
+  <dl class="stat-row">
+    <% {pages: "page_count", images: "images_extracted", tables: "tables_converted", annotations: "annotations_extracted", headers: "headers_stripped"}.each do |label, key| %>
+      <div class="stat"><dt class="stat-label"><%= t("document_conversions.stat_#{label}") %></dt><dd class="stat-value"><%= stats[key] || 0 %></dd></div>
+    <% end %>
+  </dl>
+</section>
+
+<% if conversion.source_pdf_available? %>
+  <details class="panel">
+    <summary><%= t("document_conversions.reprocess_title") %></summary>
+    <%= form_with url: reprocess_finance_document_conversion_path(conversion), class: "stack details-body", data: {confirm: t("document_conversions.reprocess_confirm")} do |form| %>
+      <%= render "conversion_options", conversion_options: conversion.conversion_options %>
+      <div class="form-actions">
+        <button type="submit" class="button button-secondary"><%= t("document_conversions.reprocess_btn") %></button>
+        <%= link_to t("document_conversions.open_source_pdf"), source_pdf_finance_document_conversion_path(conversion), class: "button button-ghost", target: "_blank", rel: "noopener" %>
+      </div>
+    <% end %>
+  </details>
+<% end %>

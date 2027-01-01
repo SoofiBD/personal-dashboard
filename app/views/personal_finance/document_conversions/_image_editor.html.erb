@@ -1,28 +1,32 @@
-<dialog class="image-crop-dialog" data-image-crop-dialog aria-labelledby="image-crop-title">
-  <div class="image-crop-header">
-    <h2 id="image-crop-title">Görseli kırp</h2>
-    <button type="button" class="button button-secondary" data-crop-close>Kapat</button>
+<dialog class="crop-dialog" data-image-crop-dialog data-strings="<%= t("document_conversions.crop.js").to_json %>" aria-labelledby="image-crop-title">
+  <div class="split">
+    <h2 id="image-crop-title"><%= t("document_conversions.crop.title") %></h2>
+    <button type="button" class="icon-button" data-crop-close aria-label="<%= t("document_conversions.crop.close") %>"><%= finance_svg_icon("close") %></button>
   </div>
-  <p>Görsel üzerinde sürükleyerek alan seçin veya piksel değerlerini girin. Orijinal görsel korunur.</p>
-  <div class="image-crop-layout">
-    <div class="image-crop-stage" data-crop-stage>
-      <img data-crop-source alt="Kırpılacak orijinal görsel" draggable="false">
-      <div class="image-crop-selection" data-crop-selection hidden></div>
+  <p class="text-muted"><%= t("document_conversions.crop.intro") %></p>
+  <div class="crop-layout">
+    <div class="crop-stage" data-crop-stage>
+      <img data-crop-source alt="<%= t("document_conversions.crop.source_alt") %>" draggable="false">
+      <div class="crop-selection" data-crop-selection hidden></div>
     </div>
-    <div class="image-crop-controls">
-      <fieldset data-crop-fields disabled>
-        <legend>Kırpma alanı (piksel)</legend>
-        <% {left: "Sol", top: "Üst", width: "Genişlik", height: "Yükseklik"}.each do |key, label| %>
-          <label><%= label %><input type="number" data-crop-field="<%= key %>" min="<%= [:width, :height].include?(key) ? 1 : 0 %>" step="1" required></label>
+    <div class="stack">
+      <fieldset class="crop-fields" data-crop-fields disabled>
+        <legend class="form-label"><%= t("document_conversions.crop.area") %></legend>
+        <% {left: 0, top: 0, width: 1, height: 1}.each do |key, min| %>
+          <div class="form-group">
+            <%= label_tag "crop-#{key}", t("document_conversions.crop.#{key}") %>
+            <input id="crop-<%= key %>" type="number" data-crop-field="<%= key %>" min="<%= min %>" step="1" required>
+          </div>
         <% end %>
       </fieldset>
-      <h3>Önizleme</h3>
-      <canvas data-crop-preview aria-label="Seçilen kırpma alanının önizlemesi" role="img"></canvas>
-      <button type="button" class="button button-secondary" data-crop-select-all disabled>Tümünü seç</button>
-      <button type="button" class="button button-primary" data-crop-save disabled>Kırpmayı kaydet</button>
-      <button type="button" class="button button-secondary" data-crop-restore disabled>Orijinale dön</button>
-      <p>Kaydedilen görsel önizleme, ZIP ve HTML çıktılarında kullanılır.</p>
+      <h3><%= t("document_conversions.crop.preview") %></h3>
+      <canvas data-crop-preview aria-label="<%= t("document_conversions.crop.preview_aria") %>" role="img"></canvas>
+      <div class="cluster">
+        <button type="button" class="button button-primary" data-crop-save disabled><%= t("document_conversions.crop.save") %></button>
+        <button type="button" class="button button-ghost" data-crop-select-all disabled><%= t("document_conversions.crop.select_all") %></button>
+        <button type="button" class="button button-ghost" data-crop-restore disabled><%= t("document_conversions.crop.restore") %></button>
+      </div>
     </div>
   </div>
-  <p data-crop-feedback role="status" aria-live="polite"></p>
+  <p data-crop-feedback role="status"></p>
 </dialog>

@@ -1,0 +1,8 @@
+<div class="flash-stack" aria-live="polite">
+  <% if notice.present? %>
+    <div class="flash flash-notice"><%= finance_svg_icon("check") %><span><%= notice %></span></div>
+  <% end %>
+  <% if alert.present? %>
+    <div class="flash flash-alert" role="alert"><%= finance_svg_icon("alert") %><span><%= alert %></span></div>
+  <% end %>
+</div>

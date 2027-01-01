@@ -1,17 +1,10 @@
 <header class="page-header">
   <div>
-    <p class="eyebrow"><%= t("savings_goals.eyebrow", default: "FİNANSAL PLANLAMA") %></p>
-    <h1><%= t("savings_goals.title", default: "Tasarruf Hedefleri") %></h1>
-    <p class="page-subtitle"><%= t("savings_goals.subtitle", default: "Geleceğiniz için belirlediğiniz birikim ve tasarruf hedefleri.") %></p>
+    <h1><%= t("savings_goals.title") %></h1>
+    <p class="page-subtitle"><%= t("savings_goals.subtitle") %></p>
   </div>
-  <%= link_to new_finance_savings_goal_path, class: "button button-primary" do %>
-    <%= finance_svg_icon("plus", class: "icon-sm") %>
-    <span><%= t("savings_goals.new_title", default: "Yeni Hedef Ekle") %></span>
+  <% if current_panel_user.can_manage_finances? %>
+    <div class="page-actions"><%= link_to new_finance_savings_goal_path, class: "button button-primary" do %><%= finance_svg_icon("plus", class: "icon-sm") %><%= t("savings_goals.add") %><% end %></div>
   <% end %>
 </header>
-
-<section class="panel">
-  <%= render "list", savings_goals: @savings_goals %>
-</section>
-
-
+<%= render "list", savings_goals: @savings_goals %>

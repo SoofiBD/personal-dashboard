@@ -5,36 +5,19 @@ module PersonalFinance
     SUPPORTED_CURRENCIES = %w[TRY USD EUR GBP].freeze
 
     def show
-      @allocations = @budget.allocations.includes(:category).order("finance_categories.name")
-      @expense_categories = owned(Category).expense.includes(:parent, :children).order(:sort_order, :name)
-      @can_copy_previous = @budget.allocations.none? && previous_budget_period.present?
-      BudgetTemplate.ensure_predefined_for!(current_panel_user)
-      @budget_templates = owned(BudgetTemplate).order(predefined: :desc, name: :asc)
-      month = @budget.starts_on..@budget.ends_on
-      category_spending = owned(Transaction).expense.during(month).group(:category_id).sum(:amount)
-      @category_current_spent = {}
-      @expense_categories.each do |cat|
-        child_ids = cat.children.map(&:id)
-        @category_current_spent[cat.id] = category_spending[cat.id].to_f + child_ids.sum { |cid| category_spending[cid].to_f }
-      end
+      load_budget_page
     end
 
     def update
       BudgetPeriod.transaction do
-        allocations_data = Array(params[:allocations])
-        total_planned = allocations_data.sum { |a| a[:planned_amount].to_f }
-
-        @budget.update!(planned_income: total_planned)
-        allocations_data.each do |allocation|
-          category = owned(Category).expense.find(allocation[:category_id])
-          record = @budget.allocations.find_or_initialize_by(category: category)
-          record.update!(planned_amount: allocation[:planned_amount])
-        end
+        @budget.update!(planned_income: params[:planned_income].presence || 0) if params.key?(:planned_income)
+        Array(params[:allocations]).each { |allocation| save_limit(allocation) }
       end
       redirect_to finance_budget_path(@budget.starts_on.strftime("%Y-%m")), notice: t("budgets.flash.saved", default: "Budget saved.")
-    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound
-      @allocations = @budget.allocations.includes(:category)
-      @expense_categories = owned(Category).expense.order(:name)
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error
+      invalid = error.record if error.is_a?(ActiveRecord::RecordInvalid)
+      invalid.errors.full_messages.each { |message| @budget.errors.add(:base, message) } if invalid && invalid != @budget
+      load_budget_page
       render :show, status: :unprocessable_entity
     end
 
@@ -86,7 +69,7 @@ module PersonalFinance
 
       # Load existing budget periods for this year (don't create missing ones here)
       @budgets_by_month = {}
-      owned(BudgetPeriod).where(starts_on: year_range).each do |bp|
+      owned(BudgetPeriod).includes(:allocations).where(starts_on: year_range).each do |bp|
         @budgets_by_month[bp.starts_on.month] = bp
       end
 
@@ -128,7 +111,7 @@ module PersonalFinance
       # Category-level yearly aggregation
       @expense_categories = owned(Category).expense.includes(:parent, :children).order(:sort_order, :name)
       year_expenses = owned(Transaction).expense.where(occurred_on: year_range)
-      year_spending_by_cat = year_expenses.group(:category_id).sum(:amount)
+      year_spending_by_cat = year_expenses.group(:category_id).converted_sum
 
       # Yearly planned by category (sum across all allocations in the year)
       year_planned_by_cat = BudgetAllocation.joins(:budget_period)
@@ -159,12 +142,40 @@ module PersonalFinance
 
     private
 
+    # Blank or 0 means no limit, so nothing is stored.
+    def save_limit(data)
+      limit = @budget.allocations.find_or_initialize_by(category: owned(Category).expense.find(data[:category_id]))
+      limit.planned_amount = data[:planned_amount].presence || 0
+      limit.validate!
+      limit.planned_amount.zero? ? limit.destroy! : limit.save!
+    end
+
+    def load_budget_page
+      @allocations = @budget.allocations.includes(:category).order("finance_categories.name")
+      @expense_categories = owned(Category).expense.includes(:parent, :children).order(:sort_order, :name)
+      @can_copy_previous = @budget.allocations.none? && previous_budget_period.present?
+      BudgetTemplate.ensure_predefined_for!(current_panel_user)
+      @budget_templates = owned(BudgetTemplate).order(predefined: :desc, name: :asc)
+      previous_month = @budget.starts_on.prev_month.all_month
+      @category_current_spent = spending_by_category(@budget.starts_on..@budget.ends_on)
+      @category_previous_spent = spending_by_category(previous_month)
+      @previous_income = owned(Transaction).income.during(previous_month).converted_sum
+    end
+
+    # A parent category includes its subcategories.
+    def spending_by_category(range)
+      spending = owned(Transaction).expense.during(range).group(:category_id).converted_sum
+      @expense_categories.to_h do |category|
+        [category.id, [category, *category.children].sum { |item| spending[item.id].to_f }]
+      end
+    end
+
     def previous_budget_period
       owned(BudgetPeriod).where("starts_on < ?", @budget.starts_on).order(starts_on: :desc).first
     end
 
     def monthly_totals(scope)
-      scope.group(:occurred_on).sum(:amount).each_with_object(Hash.new(0)) do |(date, amount), totals|
+      scope.group(:occurred_on).converted_sum.each_with_object(Hash.new(0)) do |(date, amount), totals|
         totals[date.month] += amount.to_f
       end
     end

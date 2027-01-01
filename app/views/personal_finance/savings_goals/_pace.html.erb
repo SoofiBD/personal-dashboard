@@ -1,0 +1,18 @@
+<%# locals: (goal:, remaining:) %>
+<%# One sentence: is the plan fast enough? %>
+<% required = goal.required_monthly_contribution %>
+<p>
+  <% if remaining.zero? %>
+    <span class="badge-pill is-good"><%= finance_svg_icon("check", class: "icon-xs") %><%= t("savings_goals.reached") %></span>
+  <% elsif goal.target_date&.past? %>
+    <span class="badge-pill is-warning"><%= t("savings_goals.due_passed") %></span>
+  <% elsif required && goal.monthly_contribution < required %>
+    <%= t("savings_goals.plan_short", amount: dashboard_currency(required - goal.monthly_contribution)) %>
+  <% elsif required %>
+    <%= t("savings_goals.plan_enough") %>
+  <% elsif goal.estimated_months %>
+    <%= t("savings_goals.estimated", count: goal.estimated_months) %>
+  <% else %>
+    <%= t("savings_goals.no_plan") %>
+  <% end %>
+</p>

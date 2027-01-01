@@ -38,6 +38,36 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes logs, "attacker-supplied-secret"
   end
 
+  test "reset requests are rate limited" do
+    PasswordsController::RESET_ATTEMPT_LIMIT.times do
+      post password_path, params: {email: @user.email}
+      assert_redirected_to confirm_password_path
+    end
+
+    assert_no_difference -> { ActionMailer::Base.deliveries.size } do
+      post password_path, params: {email: @user.email}
+    end
+    assert_response :too_many_requests
+    assert_equal PasswordsController::RESET_ATTEMPT_WINDOW.to_i.to_s, response.headers["Retry-After"]
+  end
+
+  test "reset email is written in the user's language" do
+    @user.update!(locale: "en")
+    post password_path, params: {email: @user.email}
+
+    assert_equal I18n.t("password_mailer.reset.subject", locale: :en), ActionMailer::Base.deliveries.last.subject
+  end
+
+  test "without mail the forgot page points to the recovery code" do
+    get new_password_path
+    assert_select "input[type=email]"
+
+    ENV.delete("SMTP_ADDRESS")
+    get new_password_path
+    assert_select "input[type=email]", 0
+    assert_select "a.button[href='#{password_recovery_path}']"
+  end
+
   test "missing mail configuration does not issue a reset token" do
     ENV.delete("SMTP_ADDRESS")
 

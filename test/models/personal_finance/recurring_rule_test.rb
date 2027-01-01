@@ -47,6 +47,32 @@ class PersonalFinance::RecurringRuleTest < ActiveSupport::TestCase
     assert_equal PersonalFinance::RecurringTransactionGenerator::MAX_OCCURRENCES_PER_RUN + 1, rule.transactions.count
   end
 
+  test "keeps the original day after a short month" do
+    rule = recurring_rule(starts_on: Date.new(2026, 1, 31), last_generated_on: Date.new(2026, 1, 31), recurrence_interval: :monthly)
+    leap = recurring_rule(starts_on: Date.new(2024, 2, 29), last_generated_on: Date.new(2024, 2, 29), recurrence_interval: :yearly)
+
+    assert_equal [Date.new(2026, 2, 28), Date.new(2026, 3, 31), Date.new(2026, 4, 30)], rule.upcoming_occurrences(Date.new(2026, 2, 1)..Date.new(2026, 4, 30))
+    assert_equal [Date.new(2025, 2, 28), Date.new(2028, 2, 29)], leap.upcoming_occurrences(Date.new(2025, 1, 1)..Date.new(2028, 12, 31)).values_at(0, 3)
+  end
+
+  test "a rule changed from weekly to monthly continues from its last date" do
+    rule = recurring_rule(starts_on: Date.new(2026, 1, 30), last_generated_on: Date.new(2026, 3, 6))
+    rule.update!(recurrence_interval: :monthly)
+
+    assert_equal Date.new(2026, 4, 6), rule.next_occurrence_on
+  end
+
+  test "one broken rule does not stop the others" do
+    broken = recurring_rule
+    broken.update_columns(amount: 999_999_999)
+    healthy = recurring_rule
+
+    PersonalFinance::RecurringTransactionGenerator.generate_due_for(@user)
+
+    assert_equal 0, broken.transactions.count
+    assert_equal 1, healthy.transactions.count
+  end
+
   private
 
   def recurring_rule(attributes = {})

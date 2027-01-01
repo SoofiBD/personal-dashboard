@@ -1,45 +1,106 @@
 tr:
+  password_mailer:
+    reset:
+      subject: "Parolanı sıfırla"
+      body: "Yeni parola belirlemek için bu bağlantıyı 2 saat içinde aç:"
+      ignore: "Bu isteği sen yapmadıysan bu mesajı yok say. Parolan değişmez."
   backend:
     sessions:
-      mfa_prompt: "İki adımlı doğrulama kodunuzu girin."
-      signed_in: "Giriş başarılı."
-      invalid_credentials: "Parola geçersiz veya dashboard erişimi henüz yapılandırılmamış."
-      signed_out: "Oturum kapatıldı."
+      sign_in_required: "Devam etmek için giriş yap."
+      mfa_prompt: "Parolan doğru. Şimdi doğrulama kodunu gir."
+      signed_in: "Giriş yapıldı."
+      invalid_credentials: "E-posta, kullanıcı adı veya parola yanlış. Kontrol edip yeniden dene."
+      signed_out: "Çıkış yapıldı."
     mfa:
-      password_first: "Önce parolanızla giriş yapın."
-      sign_in_first: "Önce giriş yapın."
+      password_first: "Önce parolanla giriş yap."
+      sign_in_first: "Önce giriş yap."
       disabled: "İki adımlı doğrulama kapatıldı."
-      invalid_or_expired: "Doğrulama kodu geçersiz veya süresi dolmuş."
-      enabled: "İki adımlı doğrulama etkinleştirildi."
-      invalid: "Doğrulama kodu geçersiz."
+      invalid_or_expired: "Kod yanlış veya süresi dolmuş. Uygulamadaki güncel kodu gir."
+      enabled: "İki adımlı doğrulama açıldı."
+      invalid: "Kod yanlış. Uygulamadaki güncel kodu gir ve SHA-256 seçili mi kontrol et."
     profiles:
-      updated: "Profil tercihleriniz güncellendi."
+      updated: "Değişiklikler kaydedildi."
     users:
-      created: "Kullanıcı oluşturuldu."
-      updated: "Kullanıcı güncellendi."
-      cannot_remove_owner: "sahip rolü kendi hesabınızdan kaldırılamaz"
-      owner_only: "Bu işlem yalnızca hesap sahibine açıktır."
+      created: "Kullanıcı eklendi."
+      updated: "Kullanıcı kaydedildi."
+      cannot_remove_owner: "kendi hesabında sahip olarak kalmalı"
+      owner_only: "Bu sayfayı yalnızca hesap sahibi açabilir."
     passwords:
-      forgot_title: "Parolamı Unuttum"
-      forgot_subtitle: "E-posta adresinizi girin, size parolayı sıfırlama bağlantısı gönderelim."
+      forgot_title: "Parolanı sıfırla"
+      forgot_subtitle: "E-posta adresini yaz, sana sıfırlama bağlantısı gönderelim."
+      email_unavailable: "Bu panel e-posta göndermiyor. Yeni parola belirlemek için profilinde oluşturduğun kurtarma kodunu kullan. Kodun yoksa hesap sahibinden sana yeni parola vermesini iste."
       email_label: "E-posta"
-      send_reset: "Sıfırlama Bağlantısı Gönder"
-      check_email_title: "E-postanızı Kontrol Edin"
-      check_email_subtitle: "E-posta adresiniz sistemimizde kayıtlıysa, parolayı sıfırlama bağlantısı gönderilmiştir."
-      check_email_note: "Güvenlik nedeniyle, e-posta adresiniz kayıtlı değilse bile bu mesaj gösterilir."
-      reset_title: "Yeni Parola Belirleyin"
-      reset_subtitle: "Yeni parolanız en az 16 karakter olmalıdır."
-      new_password: "Yeni Parola"
-      confirm_password: "Parola Tekrar"
-      update_password: "Parolayı Güncelle"
-      reset_sent: "E-posta adresiniz kayıtlıysa, parolayı sıfırlama bağlantısı gönderildi."
-      back_to_login: "Girişe Dön"
-      token_expired: "Bu sıfırlama bağlantısının süresi dolmuş. Lütfen yeni bir bağlantı isteyin."
-      invalid_token: "Geçersiz veya kullanılmamış sıfırlama bağlantısı."
-      blank: "boş olamaz"
-      mismatch: "parolalar eşleşmiyor"
-      updated: "Parolanız başarıyla güncellendi. Lütfen yeni parolanızla giriş yapın."
+      send_reset: "Bağlantıyı gönder"
+      use_recovery_code: "Kurtarma kodu kullan"
+      check_email_title: "E-postanı kontrol et"
+      check_email_subtitle: "Adresin kayıtlıysa sıfırlama bağlantısı yolda. Bağlantı 2 saat geçerlidir."
+      check_email_note: "Mesaj gelmediyse gereksiz klasörüne bak veya adresi kontrol edip yeniden dene."
+      reset_title: "Yeni parola belirle"
+      reset_subtitle: "Parolan değişince tüm cihazlardaki oturumların kapanır."
+      new_password: "Yeni parola"
+      confirm_password: "Yeni parola (tekrar)"
+      update_password: "Parolayı değiştir"
+      reset_sent: "İsteğin alındı."
+      token_expired: "Bu bağlantının süresi dolmuş. Yeni bir bağlantı iste."
+      invalid_token: "Bu bağlantı geçersiz veya daha önce kullanılmış. Yeni bir bağlantı iste."
+      blank: "boş bırakılamaz"
+      mismatch: "yeni parolayla aynı olmalı"
+      updated: "Parolan değiştirildi. Yeni parolanla giriş yap."
+      recovery_title: "Kurtarma koduyla parola belirle"
+      recovery_subtitle: "Profilinde oluşturduğun tek kullanımlık kodu gir."
+      recovery_code: "Kurtarma kodu"
+      invalid_recovery_code: "Bu kurtarma kodu geçersiz veya daha önce kullanılmış."
+      confirmation_required: "Yeni parola ve tekrarı aynı olmalı."
     personal_finance:
+      read_only: "Bu kullanıcı finansal verilerde değişiklik yapamaz."
+      budget_templates:
+        predefined_name: "Hazır şablonların adı değiştirilemez."
+        renamed: "Şablon adı güncellendi."
+        rename_failed: "Şablon adı güncellenemedi."
+        predefined_delete: "Hazır şablonlar silinemez."
+        deleted: "Şablon silindi."
+        refreshed: "Şablon seçilen ayın bütçesiyle güncellendi."
+        invalid_month: "Bütçesi olan bir ay seç."
+      tags:
+        deleted: "Etiket silindi."
+        merged: "Etiketler birleştirildi."
+        invalid_target: "Geçerli bir hedef etiket seç."
+        no_source: "Birleştirmek için en az bir etiket seç."
+        saved: "Etiket kaydedildi."
+      notification_settings:
+        saved: "Harcama limitleri güncellendi."
+        failed: "Harcama limitleri güncellenemedi."
+        all_read: "Tüm bildirimler okundu olarak işaretlendi."
+      exchange_rates:
+        deleted: "Kur silindi."
+        saved: "Kur kaydedildi."
+      csv_import:
+        no_file: "Yüklemek için bir CSV dosyası seç."
+        file_too_large: "CSV dosyası en fazla 2 MB olabilir."
+        no_header: "CSV dosyasının ilk satırında sütun başlıkları olmalı."
+        already_completed: "Bu CSV dosyası zaten içe aktarıldı."
+        unmapped_date: "Tarih için bir sütun seç."
+        unmapped_amount: "Tutar için bir sütun seç."
+        too_many_columns: "CSV dosyası en fazla %{count} sütun içerebilir."
+        too_many_rows: "CSV dosyası en fazla %{count} satır içerebilir."
+        unreadable: "CSV dosyası okunamadı: %{error}"
+        invalid_date: "Tarih okunamadı. 2026-01-31 veya 31.01.2026 biçiminde yaz."
+        invalid_amount: "Tutar okunamadı. 1250,50 gibi bir sayı yaz."
+        invalid_type: "Tür anlaşılamadı. Gelir veya gider yaz."
+        transfer: "Transferler dosyadan eklenemez. İşlem ekle ekranından iki hesabı seçerek ekle."
+        unknown_category: "Bu adda ve türde bir kategori yok. Önce kategoriyi ekle veya kategori sütununu eşleme."
+      transfers:
+        same_account: "Transfer için iki farklı hesap seç."
+        other_user: "Transfer hesapları aynı kullanıcıya ait olmalı."
+        different_currencies: "Transfer yalnızca aynı para birimindeki hesaplar arasında yapılabilir."
+        no_destination: "Transfer için hedef hesap seç."
+        recreate: "Transferler iki hesabı birden etkiler; düzenlemek için işlemi silip yeniden ekle."
+      goal_contributions:
+        added: "Katkı eklendi."
+      accounts:
+        in_use: "Bu hesap işlemlerde veya düzenli işlemlerde kullanılıyor; silmek yerine pasif yapabilirsin."
+      categories:
+        has_children: "Önce bu kategorinin alt kategorilerini sil veya taşı."
       debts:
         deleted: "Borç silindi."
         payment_recorded: "Ödeme kaydedildi ve bakiye güncellendi."
@@ -51,8 +112,8 @@ tr:
         deleted: "Abonelik silindi."
       budgets:
         template_requires_empty_budget: "Şablonlar yalnızca boş bir aylık bütçeye uygulanabilir."
-        template_applied: "%{name} şablonu bütçenize uygulandı."
-        template_apply_failed: "Şablon uygulanamadı. Kategorilerinizi ve bütçe toplamını kontrol edin."
+        template_applied: "%{name} şablonu bütçene uygulandı."
+        template_apply_failed: "Şablon uygulanamadı. Kategorilerini ve bütçe toplamını kontrol et."
         template_saved: "%{name} şablonu kaydedildi."
         template_save_failed: "Şablon adı boş olamaz ve hazır şablon adı kullanılamaz."
       notifications:
@@ -61,20 +122,36 @@ tr:
         today: "Bugün"
         this_week: "Bu hafta"
         limit_title: "%{period} harcama limiti aşıldı"
-        limit_body: "%{period} %{spent} harcadınız; limitiniz %{limit}."
+        limit_body: "%{period} %{spent} harcadın; limitin %{limit}."
         budget_title: "Kategori bütçesi aşıldı"
-        budget_body: "%{category} için planlanan %{amount} tutarını aştınız."
+        budget_body: "%{category} için planlanan %{amount} tutarını aştın."
         unusual_title: "Alışılmadık harcama tespit edildi"
-        unusual_body: "%{amount} tutarındaki işlem, son harcamalarınızın ortalamasının belirgin üzerinde."
+        unusual_body: "%{amount} tutarındaki işlem, son harcamalarının ortalamasının belirgin üzerinde."
         goal_title: "Tasarruf hedefinde %{milestone}%"
-        goal_body: "%{goal} hedefinizin %{milestone}% seviyesine ulaştınız."
+        goal_body: "%{goal} hedefinin %{milestone}% seviyesine ulaştın."
+        subscription_renewal_title: "Abonelik yenilemesi yaklaşıyor"
+        subscription_renewal_body: "%{name} aboneliğin %{date} tarihinde %{amount} tutarında yenilenecek."
+        debt_payment_title: "Borç taksiti yaklaşıyor"
+        debt_payment_body: "%{name} için %{date} tarihinde %{amount} tutarında ödeme planlanıyor."
+        subscription_review_title: "Aboneliğini gözden geçir"
+        subscription_review_body: "%{name} aboneliğini uzun süredir kullanmıyorsun ya da maliyeti yüksek; iptal etmeyi düşünebilirsin."
+      purchase_plans:
+        transaction_note: "Satın Alma: %{name}"
+      backup:
+        malformed: "Yedek dosyası eksik veya bozuk. Bu uygulamadan indirdiğin JSON dosyasını seç."
+        version: "Bu yedek, uygulamanın desteklemediği bir sürümden."
+        several_users: "Yedek birden fazla kullanıcının verisini içeriyor."
+        broken_links: "Yedekteki bazı kayıtlar, yedekte olmayan kayıtlara bağlı."
+      month_outlook:
+        income: "Gelir"
+        expense: "Gider"
       financial_health_score:
-        expenses: "Giderlerinizi gelirin altında tutmaya odaklanın."
-        savings: "Her ay gelirin en az %20'sini birikime ayırmayı deneyin."
-        budget: "Kategori bütçe limitlerini gözden geçirin."
-        emergency_fund: "Acil durum fonunuzu en az üç aylık gider seviyesine çıkarın."
-        debt: "Borç ödemelerini gelirinizin daha küçük bir bölümünde tutun."
-        balanced: "Finansal görünümünüz dengeli; bu alışkanlıkları koruyun."
+        expenses: "Giderlerini gelirinin altında tutmaya odaklan."
+        savings: "Her ay gelirin en az %20'sini birikime ayırmayı dene."
+        budget: "Kategori bütçe limitlerini gözden geçir."
+        emergency_fund: "Acil durum fonunu en az üç aylık gider seviyesine çıkar."
+        debt: "Borç ödemelerini gelirinin daha küçük bir bölümünde tut."
+        balanced: "Finansal görünümün dengeli; bu alışkanlıkları koru."
       purchase_assessment:
         scenarios:
           cash: "Peşin (Nakit)"
@@ -82,49 +159,167 @@ tr:
           installment_6: "6 Taksit"
           installment_12: "12 Taksit"
           savings_goal: "Birikim Hedefi Kullanımı"
+  activerecord:
+    errors:
+      models:
+        user:
+          attributes:
+            password_confirmation:
+              confirmation: "parolayla aynı olmalı"
+      messages:
+        record_invalid: "%{errors}"
+        restrict_dependent_destroy:
+          has_one: "%{record} kaydı bağlı olduğu için silinemez"
+          has_many: "%{record} kayıtları bağlı olduğu için silinemez"
+  errors:
+    messages:
+      same_currency: "ana para biriminden farklı olmalı"
+      different_kind: "aynı türde olmalı"
+      nested_too_deep: "en fazla bir alt düzey içerebilir"
+      in_use: "kategori kullanılırken değiştirilemez"
+      exceeds_balance: "kalan borçtan fazla olamaz"
+      not_month_end: "aynı ayın son günü olmalı"
+      before_start: "başlangıç tarihinden önce olamaz"
+      goal_needs_savings_transfer: "Hedef katkısı için bir birikim hesabına transfer gerekir"
+      differs_from_transfer: "bağlı transferin tutarıyla aynı olmalı"
+      missing_rate: "%{currency} için kur bulunmuyor; önce döviz kurunu ekle"
+      password_too_short: "en az 16 karakter olmalı"
+  attributes:
+    active: "Etkin"
+    billing_interval: "Ödeme sıklığı"
+    daily_spending_limit: "Günlük harcama limiti"
+    email: "E-posta"
+    locale: "Dil"
+    password: "Parola"
+    password_confirmation: "Parola tekrarı"
+    planned_on: "Planlanan tarih"
+    recurrence_interval: "Tekrar sıklığı"
+    role: "Rol"
+    time_zone: "Saat dilimi"
+    weekly_spending_limit: "Haftalık harcama limiti"
 
 en:
+  password_mailer:
+    reset:
+      subject: "Reset your password"
+      body: "Open this link within 2 hours to set a new password:"
+      ignore: "If you did not request this, ignore this message. Your password will not change."
+  activerecord:
+    attributes:
+      user:
+        name: Name
+        email: Email
+        role: Role
+        locale: Language
+        currency: Currency
+        time_zone: Time zone
+        daily_spending_limit: Daily spending limit
+        weekly_spending_limit: Weekly spending limit
+        password: Password
+        password_confirmation: Password confirmation
+    errors:
+      models:
+        user:
+          attributes:
+            password_confirmation:
+              confirmation: "must match the password"
   backend:
     sessions:
-      mfa_prompt: "Enter your two-factor authentication code."
-      signed_in: "Signed in successfully."
-      invalid_credentials: "The password is invalid or dashboard access has not been configured yet."
-      signed_out: "Signed out successfully."
+      sign_in_required: "Sign in to continue."
+      mfa_prompt: "Your password is correct. Now enter your verification code."
+      signed_in: "Signed in."
+      invalid_credentials: "The email, username or password is wrong. Check them and try again."
+      signed_out: "Signed out."
     mfa:
       password_first: "Sign in with your password first."
       sign_in_first: "Sign in first."
-      disabled: "Two-factor authentication has been disabled."
-      invalid_or_expired: "The verification code is invalid or has expired."
-      enabled: "Two-factor authentication has been enabled."
-      invalid: "The verification code is invalid."
+      disabled: "Two-step verification is off."
+      invalid_or_expired: "The code is wrong or has expired. Enter the current code from your app."
+      enabled: "Two-step verification is on."
+      invalid: "The code is wrong. Enter the current code and check that SHA-256 is selected in the app."
     profiles:
-      updated: "Your profile preferences have been updated."
+      updated: "Changes saved."
     users:
-      created: "User created."
-      updated: "User updated."
-      cannot_remove_owner: "the owner role cannot be removed from your own account"
-      owner_only: "This action is available only to the account owner."
+      created: "User added."
+      updated: "User saved."
+      cannot_remove_owner: "must stay owner on your own account"
+      owner_only: "Only the account owner can open this page."
     passwords:
-      forgot_title: "Forgot Password"
-      forgot_subtitle: "Enter your email address and we'll send you a link to reset your password."
+      forgot_title: "Reset your password"
+      forgot_subtitle: "Enter your email and we will send you a reset link."
+      email_unavailable: "This dashboard does not send email. Use the recovery code you created in your profile to set a new password. If you have no code, ask the account owner to give you a new password."
       email_label: "Email"
-      send_reset: "Send Reset Link"
-      check_email_title: "Check Your Email"
-      check_email_subtitle: "If your email address is registered, a password reset link has been sent."
-      check_email_note: "For security, this message is shown even if the email address is not registered."
-      reset_title: "Set New Password"
-      reset_subtitle: "Your new password must be at least 16 characters."
-      new_password: "New Password"
-      confirm_password: "Confirm Password"
-      update_password: "Update Password"
-      reset_sent: "If your email is registered, a password reset link has been sent."
-      back_to_login: "Back to Login"
-      token_expired: "This reset link has expired. Please request a new one."
-      invalid_token: "Invalid or expired reset link."
-      blank: "cannot be blank"
-      mismatch: "passwords do not match"
-      updated: "Your password has been updated. Please sign in with your new password."
+      send_reset: "Send link"
+      use_recovery_code: "Use a recovery code"
+      check_email_title: "Check your email"
+      check_email_subtitle: "If your address is registered, a reset link is on its way. It works for 2 hours."
+      check_email_note: "If nothing arrives, look in your spam folder or check the address and try again."
+      reset_title: "Set a new password"
+      reset_subtitle: "Changing your password signs you out on every device."
+      new_password: "New password"
+      confirm_password: "New password (again)"
+      update_password: "Change password"
+      reset_sent: "We received your request."
+      token_expired: "This link has expired. Request a new one."
+      invalid_token: "This link is invalid or was already used. Request a new one."
+      blank: "can't be blank"
+      mismatch: "must match the new password"
+      updated: "Your password was changed. Sign in with the new one."
+      recovery_title: "Set a password with a recovery code"
+      recovery_subtitle: "Enter the one-time code you created in your profile."
+      recovery_code: "Recovery code"
+      invalid_recovery_code: "This recovery code is invalid or was already used."
+      confirmation_required: "The new password and its repeat must match."
     personal_finance:
+      read_only: "You do not have permission to change financial data."
+      budget_templates:
+        predefined_name: "Built-in templates cannot be renamed."
+        renamed: "Template renamed."
+        rename_failed: "The template could not be renamed."
+        predefined_delete: "Built-in templates cannot be deleted."
+        deleted: "Template deleted."
+        refreshed: "The template was updated from the selected month's budget."
+        invalid_month: "Choose a month that has a budget."
+      tags:
+        deleted: "Tag deleted."
+        merged: "Tags merged."
+        invalid_target: "Choose a valid target tag."
+        no_source: "Choose at least one tag to merge."
+        saved: "Tag saved."
+      notification_settings:
+        saved: "Spending limits updated."
+        failed: "The spending limits could not be updated."
+        all_read: "All notifications marked as read."
+      exchange_rates:
+        deleted: "Exchange rate deleted."
+        saved: "Exchange rate saved."
+      csv_import:
+        no_file: "Choose a CSV file to upload."
+        file_too_large: "CSV files must be 2 MB or smaller."
+        no_header: "The CSV file needs a header row."
+        already_completed: "This CSV import was already completed."
+        unmapped_date: "Map a column for the date."
+        unmapped_amount: "Map a column for the amount."
+        too_many_columns: "CSV files may contain at most %{count} columns."
+        too_many_rows: "CSV files may contain at most %{count} rows."
+        unreadable: "CSV could not be read: %{error}"
+        invalid_date: "The date could not be read. Write it as 2026-01-31 or 31.01.2026."
+        invalid_amount: "The amount could not be read. Write a number like 1250.50."
+        invalid_type: "The type was not recognised. Write income or expense."
+        transfer: "Transfers cannot be imported. Add them as a transaction, choosing both accounts."
+        unknown_category: "There is no category with this name and type. Add it first, or leave the category column unmatched."
+      transfers:
+        same_account: "Transfer accounts must be different."
+        other_user: "Transfer accounts must belong to the same user."
+        different_currencies: "Transfers require accounts with the same currency."
+        no_destination: "Select a destination account for the transfer."
+        recreate: "Transfers change two accounts; delete the transaction and add it again instead of editing it."
+      goal_contributions:
+        added: "Contribution added."
+      accounts:
+        in_use: "This account is used by transactions or recurring rules; deactivate it instead of deleting it."
+      categories:
+        has_children: "Delete or move this category's subcategories first."
       debts:
         deleted: "Debt deleted."
         payment_recorded: "Payment recorded and balance updated."
@@ -153,6 +348,22 @@ en:
         unusual_body: "A transaction of %{amount} is significantly above your recent spending average."
         goal_title: "Savings goal %{milestone}%"
         goal_body: "You reached %{milestone}% of your %{goal} savings goal."
+        subscription_renewal_title: "Subscription renewal coming up"
+        subscription_renewal_body: "%{name} renews on %{date} for %{amount}."
+        debt_payment_title: "Debt payment coming up"
+        debt_payment_body: "A payment of %{amount} for %{name} is due on %{date}."
+        subscription_review_title: "Review this subscription"
+        subscription_review_body: "You have not used %{name} for a while, or it costs a lot; consider cancelling it."
+      purchase_plans:
+        transaction_note: "Purchase: %{name}"
+      backup:
+        malformed: "The backup file is incomplete or damaged. Choose the JSON file you downloaded from this app."
+        version: "This backup comes from a version the app does not support."
+        several_users: "The backup contains data of more than one user."
+        broken_links: "Some records in the backup refer to records it does not contain."
+      month_outlook:
+        income: "Income"
+        expense: "Expense"
       financial_health_score:
         expenses: "Focus on keeping your expenses below your income."
         savings: "Try to set aside at least 20% of your income each month."

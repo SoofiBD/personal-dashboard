@@ -1,1 +1,29 @@
-<header class="page-header"><div><p class="eyebrow"><%= t("data_backup.eyebrow") %></p><h1><%= t("data_backup.title") %></h1><p class="page-subtitle"><%= t("data_backup.subtitle") %></p></div></header><section class="panel"><h2><%= t("data_backup.export_title") %></h2><p><%= t("data_backup.export_desc") %></p><div class="form-actions"><%= link_to t("data_backup.download_json"), export_finance_data_path(format: :json), class: "button button-primary" %><%= link_to t("data_backup.download_csv"), export_finance_data_path(format: :csv), class: "button button-secondary" %></div></section><section class="panel"><h2>JSON yedeğini geri yükle</h2><p>Yalnızca bu uygulamadan indirilen JSON yedekleri desteklenir. Kayıtlar mevcut hesabınıza geri yüklenir.</p><%= form_with url: import_finance_data_path, multipart: true do |form| %><div class="form-group"><%= form.label :backup_file, "JSON yedek dosyası" %><%= form.file_field :backup_file, accept: "application/json,.json", required: true %></div><div class="form-actions"><%= form.submit "Yedeği geri yükle", class: "button button-primary" %></div><% end %></section>
+<header class="page-header"><div><h1><%= t("data_backup.title") %></h1><p class="page-subtitle"><%= t("data_backup.subtitle") %></p></div></header>
+
+<div class="grid-2 settings-grid">
+  <section class="panel stack">
+    <h2><%= t("data_backup.export_title") %></h2>
+    <p><%= t("data_backup.export_desc") %> <%= t("data_backup.export_excluded") %></p>
+    <p class="text-muted"><%= t("data_backup.export_formats") %></p>
+    <p class="text-muted"><%= t("data_backup.export_private") %></p>
+    <div class="form-actions">
+      <%= link_to export_finance_data_path(format: :json), class: "button button-primary" do %><%= finance_svg_icon("download", class: "icon-sm") %><%= t("data_backup.download_json") %><% end %>
+      <%= link_to t("data_backup.download_csv"), export_finance_data_path(format: :csv), class: "button button-secondary" %>
+    </div>
+  </section>
+
+  <% if current_panel_user.can_manage_finances? %>
+    <section class="panel stack">
+      <h2><%= t("data_backup.import_title") %></h2>
+      <div>
+        <p><%= t("data_backup.import_intro") %>:</p>
+        <ul class="restore-effects"><% %w[updates adds keeps atomic].each do |effect| %><li><%= t("data_backup.import_#{effect}") %></li><% end %></ul>
+      </div>
+      <p><strong><%= t("data_backup.import_advice") %></strong></p>
+      <%= form_with url: import_finance_data_path, multipart: true, class: "stack", data: {confirm: t("data_backup.import_confirm")} do |form| %>
+        <div class="form-group"><%= form.label :backup_file, t("data_backup.file_label") %><%= form.file_field :backup_file, accept: "application/json,.json", required: true %></div>
+        <div class="form-actions"><%= form.submit t("data_backup.import_submit"), class: "button button-danger" %></div>
+      <% end %>
+    </section>
+  <% end %>
+</div>

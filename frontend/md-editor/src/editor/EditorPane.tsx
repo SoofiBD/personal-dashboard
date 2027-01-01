@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useRef, useCallback, type ReactNode } from "react";
 import { EditorState as CMState, Compartment } from "@codemirror/state";
 import {
   EditorView,
@@ -12,7 +12,7 @@ import {
 import { history, defaultKeymap, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting, HighlightStyle } from "@codemirror/language";
-import { searchKeymap } from "@codemirror/search";
+import { openSearchPanel, searchKeymap } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
 import {
   handleTab,
@@ -42,11 +42,11 @@ const highlightStyle = HighlightStyle.define([
 
 export interface EditorPaneProps {
   initialContent: string;
+  labels: Record<string, string>;
   onChange: (content: string) => void;
   onScrollFraction?: (fraction: number) => void;
   registerScroller?: (scroller: Scroller | null) => void;
   onContentRef?: (api: { getContent: () => string; setContent: (c: string) => void }) => void;
-  wikilinkTargets?: string[];
 }
 
 function toTextState(view: EditorView): TextState {
@@ -63,12 +63,11 @@ function applyResult(view: EditorView, result: { text: string; selStart: number;
   return true;
 }
 
-export function EditorPane({ initialContent, onChange, onScrollFraction, registerScroller, onContentRef, wikilinkTargets }: EditorPaneProps) {
+export function EditorPane({ initialContent, labels, onChange, onScrollFraction, registerScroller, onContentRef }: EditorPaneProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
-  const [findOpen, setFindOpen] = useState(false);
 
   const runWrap = useCallback((prefix: string, suffix = "") => {
     const view = viewRef.current;
@@ -96,6 +95,10 @@ export function EditorPane({ initialContent, onChange, onScrollFraction, registe
     const state = CMState.create({
       doc: initialContent,
       extensions: [
+        // Without the nonce the CSP blocks CodeMirror's stylesheet and the layout collapses.
+        EditorView.cspNonce.of(document.querySelector<HTMLMetaElement>("meta[name='csp-nonce']")?.content ?? ""),
+        EditorView.contentAttributes.of({ "aria-label": labels.editor }),
+        CMState.phrases.of(labels),
         lineNumbers(),
         highlightActiveLine(),
         drawSelection(),
@@ -175,34 +178,27 @@ export function EditorPane({ initialContent, onChange, onScrollFraction, registe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const tool = (label: string, content: ReactNode, run: () => void) => (
+    <button type="button" title={label} aria-label={label} onClick={run}>{content}</button>
+  );
+
   return (
     <div className="mde-root">
       <div className="mde-toolbar" role="toolbar" aria-label="Markdown">
-        <button type="button" title="Bold" onClick={() => runWrap("**", "**")}><strong>B</strong></button>
-        <button type="button" title="Italic" onClick={() => runWrap("*", "*")}><em>I</em></button>
-        <button type="button" title="Heading" onClick={() => runWrap("## ")}>H</button>
-        <button type="button" title="Link" onClick={() => {
+        {tool(labels.bold, <strong>B</strong>, () => runWrap("**", "**"))}
+        {tool(labels.italic, <em>I</em>, () => runWrap("*", "*"))}
+        {tool(labels.heading, "H", () => runWrap("## "))}
+        {tool(labels.link, labels.link, () => {
           const view = viewRef.current;
           if (!view) return;
           applyResult(view, insertLink(toTextState(view)));
           view.focus();
-        }}>Link</button>
-        <button type="button" title="Bullet list" onClick={() => runWrap("- ")}>&bull; List</button>
-        <button type="button" title="Task" onClick={() => runWrap("- [ ] ")}>Task</button>
-        <button type="button" title="Code" onClick={() => runWrap("`", "`")}>Code</button>
-        <button type="button" title="Find & replace (Ctrl/Cmd+F)" onClick={() => setFindOpen((v) => !v)}>Find</button>
-        {wikilinkTargets && wikilinkTargets.length > 0 && (
-          <span className="mde-hint" title={wikilinkTargets.slice(0, 20).join(", ")}>
-            [[wikilinks: {wikilinkTargets.length} notes]]
-          </span>
-        )}
+        })}
+        {tool(labels.list, labels.list, () => runWrap("- "))}
+        {tool(labels.task, labels.task, () => runWrap("- [ ] "))}
+        {tool(labels.code, labels.code, () => runWrap("`", "`"))}
+        {tool(labels.find, labels.find, () => viewRef.current && openSearchPanel(viewRef.current))}
       </div>
-      {findOpen && (
-        <div className="mde-findbar">
-          <span>Press Ctrl/Cmd+F for find, Ctrl/Cmd+H for replace inside the editor.</span>
-          <button type="button" onClick={() => { setFindOpen(false); viewRef.current?.focus(); }}>Close</button>
-        </div>
-      )}
       <div className="mde-editor" ref={hostRef} />
     </div>
   );

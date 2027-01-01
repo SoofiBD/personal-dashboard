@@ -1,0 +1,16 @@
+<%# locals: (goal:, saved:, remaining:) %>
+<% percent = (saved / goal.target_amount * 100).floor.clamp(0, 100) %>
+<div class="stack goal-progress">
+  <div class="split num">
+    <span><strong class="stat-value"><%= dashboard_currency saved %></strong><span class="text-muted"><%= t("savings_goals.saved_of", saved: "", target: dashboard_currency(goal.target_amount)) %></span></span>
+    <strong><%= (I18n.locale == :tr) ? "%#{percent}" : "#{percent}%" %></strong>
+  </div>
+  <%= progress_bar percent, label: t("savings_goals.progress", name: goal.name, percent: percent) %>
+  <dl class="figure-list num">
+    <div><dt><%= t("savings_goals.remaining") %></dt><dd><%= dashboard_currency remaining %></dd></div>
+    <div><dt><%= t("savings_goals.due") %></dt><dd><%= goal.target_date ? l(goal.target_date, format: :long) : t("savings_goals.no_due") %></dd></div>
+    <% if (required = goal.required_monthly_contribution) %><div><dt><%= t("savings_goals.required") %></dt><dd><%= dashboard_currency required %></dd></div><% end %>
+    <div><dt><%= t("savings_goals.planned") %></dt><dd><%= dashboard_currency goal.monthly_contribution %></dd></div>
+  </dl>
+  <%= render "personal_finance/savings_goals/pace", goal: goal, remaining: remaining %>
+</div>

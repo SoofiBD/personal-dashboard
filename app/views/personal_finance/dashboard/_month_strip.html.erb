@@ -1,0 +1,51 @@
+<%# locals: (outlook:) %>
+<%
+  planned = ->(day) { day[:upcoming].sum { |entry| (entry[:direction] == :expense) ? entry[:amount] : 0 } }
+  planned_income = ->(day) { day[:upcoming].sum { |entry| (entry[:direction] == :income) ? entry[:amount] : 0 } }
+  amounts = outlook.days.map { |day| day[:expenses] + planned.(day) }.select(&:positive?).sort
+  # One rent payment would flatten every other day, so tall days are capped, notched and labelled.
+  cap = amounts.any? ? [amounts.last, amounts[amounts.size / 2] * 4].min : 1
+%>
+<figure class="month-strip" data-month-strip>
+  <ol>
+    <% outlook.days.each do |day| %>
+      <%
+        future = day[:date] > outlook.date
+        spent = day[:expenses]
+        due = planned.(day)
+        total = spent + due
+        received = day[:income] + planned_income.(day)
+        capped = total > cap
+        parts = []
+        parts << t("dashboard.strip.income", amount: dashboard_currency(received)) if received.positive?
+        parts << t("dashboard.strip.spent", amount: dashboard_currency(spent)) if spent.positive?
+        parts << t("dashboard.strip.planned", amount: dashboard_currency(due)) if due.positive?
+        parts << day[:upcoming].map { |entry| entry[:name] }.to_sentence if day[:upcoming].any?
+        parts << t("dashboard.strip.nothing") if parts.empty?
+        summary = "#{l(day[:date], format: "%-d %B")}: #{parts.join(", ")}"
+        height = total.positive? ? [(total / cap * 100).to_f, 4].max.clamp(0, 100).round(1) : 0
+        spent_height = total.positive? ? (height * (spent / total)).to_f.round(1) : 0
+        classes = [("is-today" if day[:date] == outlook.date), ("is-weekend" if day[:date].on_weekend?)]
+      %>
+      <li class="<%= token_list(classes) %>">
+        <%= content_tag (future ? :div : :a), href: (finance_transactions_path(from: day[:date], to: day[:date]) unless future), data: {day_summary: summary} do %>
+          <span class="strip-income"><% if received.positive? %><span><%= compact_number(received) %></span><% end %></span>
+          <span class="strip-plot">
+            <% if capped %><span class="strip-cap"><%= compact_number(total) %></span><% end %>
+            <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">
+              <% if due.positive? %><rect class="strip-planned" x="0" y="<%= 100 - height %>" width="10" height="<%= (height - spent_height).round(1) %>"/><% end %>
+              <% if spent.positive? %><rect class="strip-spent" x="0" y="<%= 100 - spent_height %>" width="10" height="<%= spent_height %>"/><% end %>
+              <% if capped %><rect class="strip-notch" x="0" y="9" width="10" height="3"/><% end %>
+            </svg>
+          </span>
+          <span class="strip-day" aria-hidden="true"><%= day[:date].day %></span>
+          <span class="visually-hidden"><%= summary %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+  <figcaption>
+    <span data-day-readout aria-hidden="true"><%= t("dashboard.strip.hint") %></span>
+    <span class="strip-legend"><span class="key-spent"><%= t("dashboard.strip.key_spent") %></span><span class="key-planned"><%= t("dashboard.strip.key_planned") %></span><span class="key-income"><%= t("dashboard.strip.key_income") %></span></span>
+  </figcaption>
+</figure>

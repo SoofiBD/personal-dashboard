@@ -61,7 +61,7 @@ class PersonalFinance::BudgetModelsTest < ActiveSupport::TestCase
     allocation = budget.allocations.build(category: category_for(finance_user), planned_amount: 1)
 
     assert_not allocation.valid?
-    assert_includes allocation.errors[:category], "is invalid"
+    assert allocation.errors.of_kind?(:category, :invalid)
   end
 end
 
@@ -84,7 +84,7 @@ class PersonalFinance::CategoryTest < ActiveSupport::TestCase
     grandchild = PersonalFinance::Category.new(user: user, name: "Grandchild", kind: :expense, color: "#2563EB", parent: child)
 
     assert_not grandchild.valid?
-    assert_includes grandchild.errors[:parent], "cannot be nested more than one level"
+    assert grandchild.errors.of_kind?(:parent, :nested_too_deep)
   end
 end
 
@@ -155,7 +155,7 @@ class PersonalFinance::PurchasePlanTest < ActiveSupport::TestCase
     plan = PersonalFinance::PurchasePlan.new(user: user, savings_goal: other_goal, name: "Laptop", price: 1000, down_payment: 100, monthly_cost: 75)
 
     assert_not plan.valid?
-    assert_includes plan.errors[:savings_goal], "is invalid"
+    assert plan.errors.of_kind?(:savings_goal, :invalid)
   end
 
   test "calculates installment scenarios from the configured down payment" do
@@ -166,6 +166,25 @@ class PersonalFinance::PurchasePlanTest < ActiveSupport::TestCase
     assert_equal 100, installment[:down_payment]
     assert_equal 300, installment[:monthly_cost]
     assert_equal 1000, installment[:total]
+  end
+
+  test "the savings goal scenario spends what was saved, not what is missing" do
+    user = finance_user
+    account_for(user, opening_balance: 2000)
+    goal = PersonalFinance::SavingsGoal.create!(user: user, name: "Laptop", target_amount: 1000, starting_amount: 700)
+    plan = PersonalFinance::PurchasePlan.create!(user: user, savings_goal: goal, name: "Laptop", price: 1000, down_payment: 60)
+    scenario = plan.assessment.scenarios.find { |item| item[:key] == :savings_goal }
+
+    assert_equal 700, plan.assessment.savings_goal_applied
+    assert_equal [60, 20], scenario.values_at(:down_payment, :monthly_cost)
+    assert_equal 2000 - 700 - 60, scenario[:safety_buffer], "the saved money leaves the accounts too"
+
+    goal.update!(starting_amount: 5000)
+    scenario = plan.reload.assessment.scenarios.find { |item| item[:key] == :savings_goal }
+    assert_equal [0, 0, 1000], scenario.values_at(:down_payment, :monthly_cost, :safety_buffer)
+
+    goal.update!(starting_amount: 0)
+    assert_not plan.reload.assessment.affects_goal?
   end
 end
 

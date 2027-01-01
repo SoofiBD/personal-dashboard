@@ -20,7 +20,7 @@ class PersonalFinance::AdditionalControllersTest < PersonalFinance::IntegrationT
   test "destroy buttons render data-confirm for the JS confirm handler" do
     acct = account
     cat = category
-    get finance_accounts_path
+    get edit_finance_account_path(acct)
     assert_select "form[action='#{finance_account_path(acct)}'] button[data-confirm]"
     get finance_categories_path
     assert_select "form[action='#{finance_category_path(cat)}'] button[data-confirm]"
@@ -50,6 +50,15 @@ class PersonalFinance::AdditionalControllersTest < PersonalFinance::IntegrationT
 
     assert_response :success
     assert_select "#cash-flow-forecast-chart"
+  end
+
+  test "cash flow forecast leads with the lowest month" do
+    account
+    get finance_cash_flow_forecast_path, params: {months: 3, baseline_income: "0", baseline_expenses: "50"}
+
+    last_month = I18n.l(Date.current.beginning_of_month + 3.months, format: "%B %Y")
+    assert_select ".lead-figure.value-negative", text: /-50,00/
+    assert_select "#forecast-table tbody tr:last-child th", text: /#{last_month}\s*#{I18n.t("cash_flow_forecast.lowest_badge")}/
   end
 
   test "categories support a valid child and reject a mismatched type" do
@@ -113,5 +122,36 @@ class PersonalFinance::AdditionalControllersTest < PersonalFinance::IntegrationT
     assert_response :success
     assert_select "body", text: /#{Regexp.escape(expense_category.name)}/
     assert_equal 75, transaction.amount.to_i
+  end
+
+  test "the pages for recurring, subscriptions, debts and accounts show their records" do
+    card = PersonalFinance::Account.create!(user: user, name: "Bonus card", kind: :card, opening_balance: -500)
+    closed = PersonalFinance::Account.create!(user: user, name: "Old account", kind: :bank, opening_balance: 10, is_active: false)
+    bank = account
+    rule = {user: user, account: bank, category: category, kind: "expense", amount: 10, starts_on: Date.current, last_generated_on: Date.current, recurrence_interval: "weekly"}
+    PersonalFinance::RecurringRule.create!(note: "Running", **rule)
+    PersonalFinance::RecurringRule.create!(note: "Waiting", is_paused: true, **rule)
+    PersonalFinance::RecurringRule.create!(note: "Over", stopped_at: Time.current, **rule)
+    user.finance_subscriptions.create!(name: "Music", amount: 99, renewal_on: Date.current + 3)
+    user.finance_subscriptions.create!(name: "Old magazine", amount: 20, active: false)
+    user.finance_debts.create!(name: "Loan", total_amount: 200, remaining_amount: 50, monthly_payment: 80, remaining_installments: 1, next_payment_on: Date.current - 2)
+    user.finance_debts.create!(name: "Paid off", total_amount: 200, remaining_amount: 0, monthly_payment: 50, remaining_installments: 0, active: false)
+
+    get finance_recurring_rules_path
+    assert_select "form[action*='/pause']", count: 1
+    assert_select "form[action*='/resume']", count: 1
+
+    get finance_subscriptions_path
+    assert_select ".stat-value", text: "Music"
+    assert_select ".list-row", text: /Old magazine/
+
+    get finance_debts_path
+    assert_select ".debt", text: /2 gün gecikti/, count: 1
+    assert_select ".debt-pay input[name=amount][value='50']"
+    assert_select ".list-row", text: /Paid off/
+
+    get finance_accounts_path
+    assert_select ".account-row", text: /#{card.name}.*Güncel borç\s*500,00 TRY/m
+    assert_select ".account-row", text: /#{closed.name}/
   end
 end

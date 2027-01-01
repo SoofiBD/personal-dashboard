@@ -78,17 +78,21 @@ class FinanceTool < AiTool
     balance: {type: "number", description: "The balance the account should show"}
 
   def get_monthly_summary
-    range = Date.current.all_month
-    expenses = user.finance_transactions.expense.during(range).joins(:category).group("finance_categories.name").sum(:amount)
-    income = user.finance_transactions.income.during(range).joins(:category).group("finance_categories.name").sum(:amount)
+    transactions = user.finance_transactions.where(kind: %w[expense income]).during(Date.current.all_month)
+    totals = transactions.left_joins(:category).group(:kind, "finance_categories.name").converted_sum
+    expenses, income = %w[expense income].map do |kind|
+      totals.filter_map { |(row_kind, category), amount| [category || "uncategorized", amount.to_f.round(2)] if row_kind == kind }.to_h
+    end
     total_expense = expenses.values.sum
     total_income = income.values.sum
 
     {
-      total_expense: total_expense.to_f,
-      total_income: total_income.to_f,
-      net: (total_income - total_expense).to_f,
-      by_category: {expenses: expenses.transform_values(&:to_f), income: income.transform_values(&:to_f)}
+      currency: user.currency,
+      currencies_without_rate: transactions.missing_rate_currencies,
+      total_expense: total_expense,
+      total_income: total_income,
+      net: (total_income - total_expense).round(2),
+      by_category: {expenses: expenses, income: income}
     }
   end
 
@@ -109,7 +113,7 @@ class FinanceTool < AiTool
       .order(occurred_on: :desc)
       .limit(50)
       .map do |t|
-        {id: t.id, date: t.occurred_on, amount: t.amount.to_f, kind: t.kind, category: t.category&.name, account: t.account&.name, note: t.note}
+        {id: t.id, date: t.occurred_on, amount: t.amount.to_f, currency: t.account.currency, kind: t.kind, category: t.category&.name, account: t.account.name, note: t.note}
       end
   end
 
@@ -117,26 +121,25 @@ class FinanceTool < AiTool
     period = user.finance_budget_periods.where("starts_on <= ? AND ends_on >= ?", Date.current, Date.current).first
     return {error: "No active budget period"} unless period
 
-    spending = user.finance_transactions.expense.during(period.starts_on..period.ends_on).where.not(category_id: nil).group(:category_id).sum(:amount)
-    allocations = period.allocations.includes(:category).map do |a|
-      spent = spending.fetch(a.category_id, 0).to_f
-      {category: a.category.name, budget: a.planned_amount.to_f, spent: spent, remaining: (a.planned_amount.to_f - spent).round(2)}
+    allocations = period.allocations.includes(:category).select { |a| a.planned_amount.positive? }.map do |a|
+      spent = a.spent
+      {category: a.category.name, budget: a.planned_amount.to_f, spent: spent.to_f.round(2), remaining: (a.planned_amount - spent).to_f.round(2)}
     end
-    total_budget = allocations.sum { |a| a[:budget] }
-    total_spent = allocations.sum { |a| a[:spent] }
 
     {
       period: {start: period.starts_on, end: period.ends_on},
-      total_budget: total_budget,
-      total_spent: total_spent,
-      remaining: (total_budget - total_spent).round(2),
+      currency: user.currency,
+      currencies_without_rate: period.expenses.missing_rate_currencies,
+      total_budget: period.planned_spending.to_f,
+      total_spent: period.actual_spending.to_f.round(2),
+      remaining: period.remaining.to_f.round(2),
       by_category: allocations
     }
   end
 
   def list_subscriptions
     user.finance_subscriptions.active.map do |s|
-      {id: s.id, name: s.name, amount: s.amount.to_f, interval: s.billing_interval, monthly_cost: s.monthly_cost.to_f, renewal: s.renewal_on}
+      {id: s.id, name: s.name, amount: s.amount.to_f, interval: s.billing_interval, monthly_cost: s.monthly_cost.to_f, renewal: s.next_renewal_on}
     end
   end
 

@@ -26,7 +26,11 @@ module PersonalFinance
             {name: child.name, amount: amount, color: child.color.presence || category.color.presence || "#3B82F6"} if amount.positive?
           end
         }
-      end.sort_by { |item| -item[:current] }
+      end
+      if current_spending[nil].to_f.positive? || previous_spending[nil].to_f.positive?
+        @category_data << {id: "uncategorized", name: t("app.common.uncategorized"), color: "#64748B", current: current_spending[nil].to_f, previous: previous_spending[nil].to_f, children: []}
+      end
+      @category_data.sort_by! { |item| -item[:current] }
 
       @total_spending = @category_data.sum { |item| item[:current] }
       @previous_total_spending = @category_data.sum { |item| item[:previous] }
@@ -55,7 +59,7 @@ module PersonalFinance
     end
 
     def spending_by_category(range)
-      owned(Transaction).expense.during(range).where.not(category_id: nil).group(:category_id).sum(:amount)
+      owned(Transaction).expense.during(range).group(:category_id).converted_sum
     end
   end
 end

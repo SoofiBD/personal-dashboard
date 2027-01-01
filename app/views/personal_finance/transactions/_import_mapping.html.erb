@@ -1,0 +1,18 @@
+<%# locals: (submit:) -%>
+<%= form_with url: preview_import_finance_transactions_path do |form| %>
+  <%= hidden_field_tag :import_id, @transaction_import.id, id: nil %>
+  <%= render "personal_finance/shared/errors", record: @transaction_import %>
+  <div class="form-grid">
+    <% {"date" => true, "amount" => true, "type" => false, "category" => false, "note" => false}.each do |field, required| %>
+      <div class="form-group">
+        <%= label_tag "column_mapping_#{field}", safe_join([t("import.field_#{field}"), (tag.span(t("import.optional"), class: "text-muted") unless required)].compact, " ") %>
+        <%= select_tag "column_mapping[#{field}]", options_for_select(@headers, import_column(@transaction_import, @headers, field)), include_blank: t(required ? "import.select_column" : "import.no_column"), id: "column_mapping_#{field}", required: required %>
+        <% if field == "type" %><p class="field-hint"><%= t("import.type_hint") %></p><% end %>
+      </div>
+    <% end %>
+  </div>
+  <div class="form-actions">
+    <%= form.submit submit, class: "button button-primary" %>
+    <%= link_to t("import.upload_different"), import_finance_transactions_path, class: "button button-ghost" %>
+  </div>
+<% end %>

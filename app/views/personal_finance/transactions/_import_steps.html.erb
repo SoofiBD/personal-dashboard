@@ -1,0 +1,6 @@
+<%# locals: (current:) -%>
+<ol class="steps" aria-label="<%= t("import.steps_label") %>">
+  <% %w[upload map check].each.with_index(1) do |step, number| %>
+    <li class="<%= "is-done" if number < current %>" <%= tag.attributes("aria-current": ("step" if number == current)) %>><span><%= (number < current) ? finance_svg_icon("check", class: "icon-xs") : number %></span><%= t("import.steps.#{step}") %></li>
+  <% end %>
+</ol>

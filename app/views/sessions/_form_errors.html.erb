@@ -1,0 +1,4 @@
+<%# locals: (messages:) -%>
+<% if messages.any? %>
+  <div class="form-errors" role="alert"><% messages.each do |message| %><p><%= message %></p><% end %></div>
+<% end %>

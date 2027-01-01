@@ -25,15 +25,13 @@ class LearningWorkspaceTest < PersonalFinance::IntegrationTest
   test "starter roadmap is idempotent and bilingual" do
     2.times { post learning_items_path, params: {starter: "1"} }
     assert_equal 8, User.dashboard_owner.learning_items.count
-    get root_path
-    assert_select ".module-launcher-card[href=?]", learning_root_path, count: 1
     get learning_root_path(locale: :tr)
     assert_response :success
-    assert_select "h1", "Gelişim Atölyesi"
+    assert_select "h1", "Öğrenme"
     assert_includes response.body, "Hedefini ve çalışma düzenini belirle"
     get learning_root_path(locale: :en)
     assert_response :success
-    assert_select "h1", "Learning Studio"
+    assert_select "h1", "Learning"
     assert_includes response.body, "Define your goal and study routine"
     assert_no_match(/translation_missing/, response.body)
   end
@@ -107,7 +105,7 @@ class LearningWorkspaceTest < PersonalFinance::IntegrationTest
     item.update!(status: "completed", review_on: Date.yesterday, title: "My custom roadmap step")
     get learning_root_path(locale: :tr)
     assert_select ".learning-next", text: /My custom roadmap step/, count: 0
-    assert_select ".learning-grid h2", text: "My custom roadmap step"
+    assert_select ".learning-list .list-title", text: "My custom roadmap step"
     assert_equal "My custom roadmap step", item.display_title
   end
 
@@ -124,6 +122,33 @@ class LearningWorkspaceTest < PersonalFinance::IntegrationTest
     end
   end
 
+  test "search ignores case and Turkish letters" do
+    User.dashboard_owner.learning_items.create!(title: "İKİLİ arama ÇÖZÜMÜ")
+    %w[ikili çözüm cozum].each do |query|
+      get learning_root_path(q: query)
+      assert_select ".learning-list .list-title", text: "İKİLİ arama ÇÖZÜMÜ"
+    end
+  end
+
+  test "saving a translated roadmap item keeps its title translatable" do
+    post learning_items_path, params: {starter: "1"}
+    item = User.dashboard_owner.learning_items.first
+    get learning_item_path(item, locale: :tr)
+    assert_select "input[name='learning_item[title]'][value=?]", "Hedefini ve çalışma düzenini belirle"
+
+    patch learning_item_path(item, locale: :tr), params: {learning_item: {title: "Hedefini ve çalışma düzenini belirle", status: "active"}}
+    get learning_item_path(item, locale: :en)
+    assert_select "h1", "Define your goal and study routine"
+  end
+
+  test "an invalid edit keeps the heading and explains the error" do
+    item = User.dashboard_owner.learning_items.create!(title: "Graphs")
+    patch learning_item_path(item), params: {learning_item: {title: ""}}
+    assert_response :unprocessable_entity
+    assert_select "h1", "Graphs"
+    assert_select "details[open] .form-errors", text: /Başlık/
+  end
+
   test "learning requires authentication" do
     delete session_path
     get learning_root_path
@@ -138,7 +163,7 @@ class LearningWorkspaceTest < PersonalFinance::IntegrationTest
     User.dashboard_owner.learning_items.create!(title: "Kernel lab", track: "system_engineering")
     get learning_root_path(track: "algorithms")
     assert_response :success
-    assert_select ".learning-grid h2", count: 0
+    assert_select ".learning-list .list-title", count: 0
     get learning_root_path(q: "Kernel")
     assert_response :success
     assert_includes response.body, "Kernel lab"

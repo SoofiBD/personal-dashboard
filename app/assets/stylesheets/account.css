@@ -1,0 +1,37 @@
+/* Sign-in, onboarding, profile, users and backup pages */
+.auth-shell { display: grid; align-content: center; justify-items: center; gap: var(--s4); min-height: 100dvh; padding: var(--s5) var(--s4); }
+.auth-shell > * { width: min(100%, 26rem); }
+.auth-shell .flash-stack:has(.flash) { padding: 0; }
+.auth-shell .flash-stack:not(:has(.flash)) { display: none; }
+.auth-brand { display: flex; align-items: center; gap: var(--s3); font: 800 1.1875rem/1.2 var(--font-display); letter-spacing: -0.01em; }
+.auth-brand img { border-radius: var(--r-control); }
+.auth-card { display: grid; gap: var(--s4); }
+.auth-card h1 { font-size: 1.625rem; }
+.auth-button-hint { margin-top: var(--s2); }
+.password-field { position: relative; display: grid; gap: 6px; }
+.password-field:has(button:not([hidden])) input { padding-right: 5.5rem; }
+.password-toggle { position: absolute; top: 0; right: 0; min-width: 5rem; height: 44px; padding: 0 var(--s3); border: 0; border-radius: var(--r-control); background: none; color: var(--primary); font-size: 0.9375rem; font-weight: 600; }
+.password-toggle:focus-visible { outline-offset: -3px; }
+.secret-code, #recovery-code { display: block; margin-top: var(--s2); padding: var(--s3); border-radius: var(--r-control); background: var(--surface-2); font-size: 1.0625rem; overflow-wrap: anywhere; user-select: all; }
+.mfa-code { font-size: 1.25rem; letter-spacing: 0.2em; }
+
+.settings-grid { align-items: start; }
+.settings-grid hr { width: 100%; margin: var(--s2) 0; }
+.security { display: grid; gap: var(--s5); }
+.security > .stack + .stack { padding-top: var(--s5); border-top: 1px solid var(--line); }
+.security h3 { margin-bottom: var(--s1); }
+.restore-effects { display: grid; gap: var(--s2); margin-top: var(--s2); }
+
+.onboarding { display: grid; gap: var(--s5); width: min(100%, 44rem); margin-inline: auto; }
+.onboarding h2 { margin-bottom: var(--s1); }
+.onboarding h2:focus { outline: none; }
+.setup-account { display: grid; grid-template-columns: 1.4fr 1fr 1fr 40px; align-items: end; gap: var(--s3); padding: var(--s4) 0; border-top: 1px solid var(--line); }
+.setup-account:first-child { padding-top: 0; border-top: 0; }
+.limit-row { cursor: pointer; }
+.limit-row .form-control { flex: none; width: 9rem; text-align: right; }
+.onboarding-actions > :last-child { margin-left: auto; }
+@media (max-width: 600px) {
+  .setup-account { grid-template-columns: 1fr 1fr 44px; }
+  .setup-account > :first-child { grid-column: 1 / -1; }
+  .onboarding .page-header { align-items: flex-start; flex-direction: column; }
+}

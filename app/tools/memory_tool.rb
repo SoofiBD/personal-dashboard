@@ -28,7 +28,7 @@ class MemoryTool < AiTool
   def remember(key:, value:, category:)
     return {error: "Unknown category"} unless CATEGORIES.include?(category)
 
-    propose("memory.remember", {key: key, value: value, category: category}, "Asistan hafızasına kaydet: #{key}")
+    propose("memory.remember", {key: key, value: value, category: category}, I18n.t("ai_assistant.proposals.remember", key: key))
   end
 
   def recall(key:)
@@ -45,7 +45,7 @@ class MemoryTool < AiTool
   def forget(key:)
     return {error: "Memory '#{key}' not found"} unless user.ai_memories.exists?(key: key)
 
-    propose("memory.forget", {key: key}, "Asistan hafızasından sil: #{key}")
+    propose("memory.forget", {key: key}, I18n.t("ai_assistant.proposals.forget", key: key))
   end
 
   def search_memories(query:)

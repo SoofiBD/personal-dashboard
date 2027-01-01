@@ -14,7 +14,7 @@ module PersonalFinance
       create_goal_milestone_notification if @goal
       return unless @transaction.expense?
 
-      create_limit_notification(:daily, @user.daily_spending_limit, @transaction.occurred_on.all_day)
+      create_limit_notification(:daily, @user.daily_spending_limit, @transaction.occurred_on..@transaction.occurred_on)
       create_limit_notification(:weekly, @user.weekly_spending_limit, @transaction.occurred_on.beginning_of_week..@transaction.occurred_on.end_of_week)
       create_budget_notification
       create_unusual_spending_notification
@@ -25,32 +25,34 @@ module PersonalFinance
     def create_limit_notification(period, limit, range)
       return unless limit.to_d.positive?
 
-      spent = expenses.during(range).sum(:amount)
+      spent = expenses.during(range).converted_sum
       return unless spent > limit
 
-      body = translate("limit_body", period: translate((period == :daily) ? "today" : "this_week"), spent: spent.to_d.to_s("F"), limit: limit.to_d.to_s("F"))
-      create_once("#{period}_limit_#{@transaction.occurred_on}", translate("limit_title", period: translate(period)), body)
+      body = translate("limit_body", period: translate((period == :daily) ? "today" : "this_week"), spent: money(spent), limit: money(limit))
+      create_once("#{period}_limit_#{range.begin}", translate("limit_title", period: translate(period)), body)
     end
 
     def create_budget_notification
       budget = BudgetPeriod.find_by(user: @user, starts_on: @transaction.occurred_on.beginning_of_month)
       return unless budget && @transaction.category
 
-      allocation = budget.allocations.find_by(category: @transaction.category)
-      return unless allocation && allocation.spent > allocation.planned_amount
+      # A parent's budget covers its children; 0 is what the budget form saves for "no limit".
+      category_ids = [@transaction.category_id, @transaction.category.parent_id].compact
+      budget.allocations.where(category_id: category_ids, planned_amount: 0.01..).includes(:category).each do |allocation|
+        next unless allocation.spent > allocation.planned_amount
 
-      body = translate("budget_body", category: @transaction.category.name, amount: allocation.planned_amount.to_d.to_s("F"))
-      create_once("budget_overspend_#{budget.id}_#{allocation.id}", translate("budget_title"), body)
+        body = translate("budget_body", category: allocation.category.name, amount: money(allocation.planned_amount))
+        create_once("budget_overspend_#{budget.id}_#{allocation.id}", translate("budget_title"), body)
+      end
     end
 
     def create_unusual_spending_notification
+      amount = Transaction.where(id: @transaction.id).converted_sum
       previous = expenses.where("occurred_on < ?", @transaction.occurred_on).order(occurred_on: :desc).limit(10)
-      return if previous.size < 3
+        .with_rates.pluck(Arel.sql(Transaction::CONVERTED_AMOUNT_SQL)).compact
+      return if previous.size < 3 || amount < previous.sum / previous.size * 2
 
-      average = previous.average(:amount).to_d
-      return unless average.positive? && @transaction.amount >= average * 2
-
-      body = translate("unusual_body", amount: @transaction.amount.to_d.to_s("F"))
+      body = translate("unusual_body", amount: money(amount))
       create_once("unusual_spending_#{@transaction.id}", translate("unusual_title"), body)
     end
 
@@ -72,6 +74,10 @@ module PersonalFinance
       return if Notification.exists?(user: @user, kind: kind)
 
       Notification.create!(user: @user, kind: kind, title: title, body: body)
+    end
+
+    def money(amount)
+      Notification.money(@user, amount)
     end
 
     def translate(key, **options)

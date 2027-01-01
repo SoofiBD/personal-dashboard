@@ -6,7 +6,9 @@ class SessionsController < ApplicationController
   before_action :prevent_sensitive_caching
 
   def new
-    redirect_to root_path if authenticated?
+    return redirect_to(root_path) if authenticated?
+
+    redirect_to new_signup_path if User.none?
   end
 
   def create
@@ -23,7 +25,7 @@ class SessionsController < ApplicationController
     if result == :throttled
       audit_security_event("login_throttled")
       response.set_header("Retry-After", LOGIN_ATTEMPT_WINDOW.to_i.to_s)
-      render plain: "Too many login attempts. Try again later.", status: :too_many_requests
+      render :throttled, status: :too_many_requests, locals: {minutes: LOGIN_ATTEMPT_WINDOW.in_minutes.to_i}
       return
     end
 

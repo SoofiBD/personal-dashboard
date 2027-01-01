@@ -5,6 +5,7 @@ import re
 import time
 import math
 import base64
+import unicodedata
 import zipfile
 import html
 import mimetypes
@@ -30,6 +31,10 @@ IMAGE_RENDER_PROFILES = {
     "high": {"dpi": 240, "format": "png", "content_type": "image/png"},
     "maximum": {"dpi": 300, "format": "png", "content_type": "image/png"},
 }
+
+# PDF fonts often store these letter pairs as one glyph, which breaks search ("ﬁyat").
+LIGATURES = str.maketrans({"\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl", "\ufb03": "ffi", "\ufb04": "ffl"})
+
 
 def _get_api_key():
     key = os.environ.get("PDF_WORKER_API_KEY", "").strip()
@@ -88,18 +93,18 @@ def health():
 async def crop_image(file: UploadFile = File(...), left: int = Form(...), top: int = Form(...), width: int = Form(...), height: int = Form(...), _: None = Depends(verify_api_key)):
     payload = await file.read(MAX_EXTRACTED_IMAGE_BYTES + 1)
     if len(payload) > MAX_EXTRACTED_IMAGE_BYTES:
-        raise HTTPException(413, "Görsel en fazla 20 MB olabilir.")
+        raise HTTPException(413, "image_too_large")
     try:
         with Image.open(io.BytesIO(payload)) as source:
             if source.format not in {"PNG", "JPEG", "WEBP", "GIF"} or source.width * source.height > 40_000_000:
-                raise HTTPException(422, "Desteklenmeyen görsel.")
+                raise HTTPException(422, "invalid_image")
             if min(left, top) < 0 or min(width, height) < 1 or left + width > source.width or top + height > source.height:
-                raise HTTPException(422, "Kırpma alanı görsel sınırları içinde olmalı.")
+                raise HTTPException(422, "crop_out_of_bounds")
             output = io.BytesIO()
             source.crop((left, top, left + width, top + height)).save(output, format=source.format)
             return Response(output.getvalue(), media_type=Image.MIME[source.format])
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
-        raise HTTPException(422, "Geçersiz görsel.")
+        raise HTTPException(422, "invalid_image")
 
 
 @app.post("/convert")
@@ -113,27 +118,29 @@ async def convert(
 ):
     contents = await file.read(MAX_FILE_SIZE + 1)
     if len(contents) > MAX_FILE_SIZE:
-        raise HTTPException(status_code=413, detail="PDF dosyası en fazla 25 MB olabilir.")
+        raise HTTPException(status_code=413, detail="file_too_large")
     if not contents.startswith(b"%PDF-"):
-        raise HTTPException(status_code=422, detail="Yüklenen dosya geçerli bir PDF değil.")
+        raise HTTPException(status_code=422, detail="not_pdf")
     if annotation_mode not in {"section", "inline", "both"}:
-        raise HTTPException(status_code=422, detail="Geçersiz anotasyon modu.")
+        raise HTTPException(status_code=422, detail="invalid_option")
     if image_quality not in IMAGE_RENDER_PROFILES:
-        raise HTTPException(status_code=422, detail="Geçersiz görsel kalite profili.")
+        raise HTTPException(status_code=422, detail="invalid_option")
 
     started_at = time.perf_counter()
     try:
         with fitz.open(stream=contents, filetype="pdf") as document:
+            if document.needs_pass:
+                raise HTTPException(status_code=422, detail="encrypted")
             page_count = document.page_count
             if page_count > MAX_PAGE_COUNT:
-                raise HTTPException(status_code=422, detail="PDF en fazla 250 sayfa olabilir.")
+                raise HTTPException(status_code=422, detail="too_many_pages")
             running_artifacts = find_running_artifacts(document) if strip_headers_footers else []
             annotations = extract_annotations(document) if extract_annotations_enabled else []
             images = extract_images(document, image_quality) if extract_images_enabled else []
             heading_candidates = find_heading_candidates(document)
             chart_rects = chart_rects_by_page(images)
             tables = extract_tables(document, chart_rects) if detect_tables else []
-            markdown = extract_layout_text(document, chart_rects)
+            markdown = extract_layout_text(document, chart_rects, tables)
         parser = "pymupdf"
         if not markdown:
             markdown = MarkItDown().convert_stream(io.BytesIO(contents), file_extension=".pdf").text_content.strip()
@@ -141,22 +148,21 @@ async def convert(
     except HTTPException:
         raise
     except Exception as error:
-        raise HTTPException(status_code=422, detail="PDF dönüştürülemedi.") from error
+        raise HTTPException(status_code=422, detail="unreadable") from error
 
     if not markdown.strip():
-        raise HTTPException(status_code=422, detail="Bu PDF'de seçilebilir metin bulunamadı. Taranmış belgeler için OCR gerekir.")
+        raise HTTPException(status_code=422, detail="no_text")
     markdown, headers_stripped = sanitize_markdown(markdown, running_artifacts, fix_hyphenation_enabled)
     markdown, captions_bound = bind_captions(markdown, images) if bind_captions_enabled else (markdown, 0)
     markdown, headings_synthesized = synthesize_headings(markdown, heading_candidates)
     if include_yaml_frontmatter:
         markdown = inject_frontmatter(markdown, file.filename or "document.pdf", custom_notes)
-    markdown, tables_converted = append_tables(markdown, tables)
     markdown = append_images(markdown, images)
     markdown, annotations_inlined = inline_annotations(markdown, annotations) if annotation_mode in {"inline", "both"} else (markdown, 0)
     section_annotations = annotations if annotation_mode in {"section", "both"} else [annotation for annotation in annotations if annotation["type"] == "note"]
     markdown = append_annotations(markdown, section_annotations)
     return {
-        "markdown_content": markdown,
+        "markdown_content": markdown.translate(LIGATURES),
         "stats": {
             "page_count": page_count,
             "parser": parser,
@@ -166,7 +172,7 @@ async def convert(
             "annotations_extracted": len(annotations),
             "annotations_inlined": annotations_inlined,
             "images_extracted": len(images),
-            "tables_converted": tables_converted,
+            "tables_converted": len(tables),
             "processing_time_ms": round((time.perf_counter() - started_at) * 1000),
         },
         "images": images,
@@ -182,7 +188,7 @@ def export_zip(payload: Export, _: None = Depends(verify_api_key)):
             try:
                 image_data = base64.b64decode(image.data_base64, validate=True)
             except ValueError as error:
-                raise HTTPException(status_code=422, detail="Geçersiz görsel verisi.") from error
+                raise HTTPException(status_code=422, detail="invalid_image") from error
             archive.writestr(f"images/{image.filename}", image_data)
     return Response(content=buffer.getvalue(), media_type="application/zip")
 
@@ -194,7 +200,7 @@ def export_html(payload: Export, _: None = Depends(verify_api_key)):
         try:
             decoded = base64.b64decode(image.data_base64, validate=True)
         except ValueError as error:
-            raise HTTPException(status_code=422, detail="Geçersiz görsel verisi.") from error
+            raise HTTPException(status_code=422, detail="invalid_image") from error
         content_type = mimetypes.guess_type(image.filename)[0] or "application/octet-stream"
         image_data[image.filename] = f"data:{content_type};base64,{base64.b64encode(decoded).decode('ascii')}"
 
@@ -297,23 +303,26 @@ def normalize_plain_text(value):
     return re.sub(r"\s+", " ", value).strip()
 
 
-def extract_layout_text(document, excluded_rects_by_page=None):
+def extract_layout_text(document, excluded_rects_by_page=None, tables=()):
     """Build a predictable reading order for common single- and two-column PDFs."""
     pages = []
     for page_number, page in enumerate(document, start=1):
         page_width, page_height = page.rect.width, page.rect.height
-        blocks = []
+        page_tables = [table for table in tables if table["page"] == page_number]
+        blocks = [{"x0": table["rect"].x0, "y0": table["rect"].y0, "text": table_to_markdown(table["rows"])} for table in page_tables]
         for block in page.get_text("blocks", sort=False):
             x0, y0, x1, y1, text, *_rest = block
             block_rect = fitz.Rect(x0, y0, x1, y1)
             if any(block_rect.intersects(rect) for rect in (excluded_rects_by_page or {}).get(page_number, [])):
+                continue
+            if any((block_rect & table["rect"]).get_area() > 0.8 * block_rect.get_area() for table in page_tables):
                 continue
             if not text.strip():
                 continue
             cleaned = re.sub(r"[ \t]+", " ", text).strip()
             if not cleaned:
                 continue
-            blocks.append({"x0": x0, "x1": x1, "y0": y0, "text": cleaned})
+            blocks.append({"x0": x0, "y0": y0, "text": cleaned})
 
         # Titles, authors, affiliations and abstracts generally span the page width.
         early = sorted((block for block in blocks if block["y0"] < page_height * 0.38), key=lambda block: block["y0"])
@@ -502,7 +511,7 @@ def extract_tables(document, excluded_rects_by_page=None):
                 continue
             rows = normalize_table_rows(table.extract())
             if is_valid_table(rows):
-                tables.append({"page": page_number, "rows": rows})
+                tables.append({"page": page_number, "rect": table_rect, "rows": rows})
     return tables
 
 
@@ -615,17 +624,6 @@ def append_images(markdown, images):
     return markdown.rstrip() + "\n\n" + "\n\n".join(items) + "\n"
 
 
-def append_tables(markdown, tables):
-    converted = []
-    for table in tables:
-        gfm = table_to_markdown(table["rows"])
-        if gfm and gfm not in markdown:
-            converted.append(f"### Table from page {table['page']}\n\n{gfm}")
-    if not converted:
-        return markdown, 0
-    return markdown.rstrip() + "\n\n## Extracted Tables\n\n" + "\n\n".join(converted) + "\n", len(converted)
-
-
 def table_to_markdown(rows):
     column_count = max(len(row) for row in rows)
     padded_rows = [row + [""] * (column_count - len(row)) for row in rows]
@@ -640,5 +638,5 @@ def markdown_table_row(row):
 
 
 def safe_stem(filename):
-    stem = re.sub(r"[^a-zA-Z0-9._-]+", "-", filename.rsplit(".", 1)[0]).strip(".-")
+    stem = re.sub(r"[^\w.-]+", "-", unicodedata.normalize("NFC", filename).rsplit(".", 1)[0]).strip(".-")
     return stem or "converted-document"

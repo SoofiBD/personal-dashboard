@@ -62,6 +62,6 @@ class AiTool
   end
 
   def require_finance_permission!
-    raise AiActionExecutor::Error, "Bu hesap için finans düzenleme yetkiniz yok." unless user.can_manage_finances?
+    raise AiActionExecutor::Error, I18n.t("ai_assistant.actions.forbidden") unless user.can_manage_finances?
   end
 end

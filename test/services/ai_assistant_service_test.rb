@@ -70,12 +70,48 @@ class AiAssistantServiceTest < ActiveSupport::TestCase
     assert_equal({error: "Function get_learning_item failed"}, sent.last.dig(:parts, 0, :functionResponse, :response, :result))
   end
 
-  test "maps Gemini errors to user-facing messages" do
-    {unauthorized: AiProviderStatus::MESSAGES.fetch(:unauthorized), bad_request: AiAssistantService::GENERIC_ERROR}.each do |code, message|
-      error = AiGeminiClient.stub(:generate, ->(**) { raise AiGeminiClient::Error.new(code) }) do
+  test "every failure has its own code and text and leaves no half exchange in the history" do
+    text = ->(parts) { {"candidates" => [{"content" => {"parts" => parts}}]} }
+    endless_call = text.call([{"functionCall" => {"name" => "list_accounts", "args" => {}}}])
+    {
+      missing: ->(**) { raise AiGeminiClient::Error.new(:missing) },
+      timeout: ->(**) { raise AiGeminiClient::Error.new(:timeout) },
+      bad_request: ->(**) { raise AiGeminiClient::Error.new(:bad_request) },
+      blocked: ->(**) { {"promptFeedback" => {"blockReason" => "SAFETY"}} },
+      empty: ->(**) { {"candidates" => [{"finishReason" => "STOP"}]} },
+      tool_loop: ->(**) { endless_call },
+      internal: ->(**) { raise "unexpected" }
+    }.each do |code, generate|
+      error = AiGeminiClient.stub(:generate, generate) do
         assert_raises(AiAssistantService::Error) { AiAssistantService.new(user: @user).ask("Hello") }
       end
-      assert_equal message, error.message
+      assert_equal [code, I18n.t("ai_assistant.errors.#{code}")], [error.code, error.message]
     end
+    assert_equal :blocked, AiGeminiClient.stub(:generate, ->(**) { {"candidates" => [{"finishReason" => "SAFETY"}]} }) { assert_raises(AiAssistantService::Error) { AiAssistantService.new(user: @user).ask("Hello") } }.code
+    assert_empty @user.ai_conversations
+  end
+
+  test "every error code has different Turkish and English text" do
+    tr, en = %i[tr en].map { |locale| I18n.t("ai_assistant.errors", locale: locale) }
+    assert_equal tr.keys.sort, en.keys.sort
+    assert_empty tr.values & en.values
+    assert_equal tr.size, tr.values.uniq.size
+    assert_empty %i[missing unauthorized forbidden model_missing quota bad_request timeout unreachable unavailable blocked empty tool_loop internal] - tr.keys
+  end
+
+  test "a failure after something was recorded reports the record instead of inviting a duplicate" do
+    @user.financial_accounts.create!(name: "Nakit", kind: "cash", opening_balance: 0, currency: "TRY", is_active: true)
+    PersonalFinance::Category.create!(user: @user, name: "Market", kind: :expense, color: "#EF4444")
+    call = {"functionCall" => {"name" => "create_expense", "args" => {"amount" => 250, "category_name" => "Market", "description" => "Haftalık"}}}
+    replies = [{"candidates" => [{"content" => {"parts" => [call]}}]}]
+
+    reply = AiGeminiClient.stub(:generate, ->(**) { replies.shift || raise(AiGeminiClient::Error.new(:timeout)) }) do
+      AiAssistantService.new(user: @user).ask("250 TL market")
+    end
+
+    assert_equal 1, @user.finance_transactions.count
+    assert_includes reply, "Market"
+    assert_includes reply, I18n.t("ai_assistant.errors.timeout")
+    assert_equal reply, @user.ai_conversations.find_by(role: "assistant").content
   end
 end

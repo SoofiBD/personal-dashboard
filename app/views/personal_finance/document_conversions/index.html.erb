@@ -1,62 +1,56 @@
 <header class="page-header">
   <div>
-    <p class="eyebrow"><%= finance_svg_icon("document", class: "icon-xs", "aria-hidden": true) %> <%= t("document_conversions.eyebrow", default: "DOKÜMAN ARAÇLARI") %></p>
-    <h1><%= t("document_conversions.title", default: "PDF’den Markdown’a") %></h1>
-    <p class="page-subtitle"><%= t("document_conversions.subtitle", default: "PDF’lerinizi yerel dönüştürme motoruyla düzenlenebilir Markdown’a çevirin.") %></p>
+    <h1><%= t("document_conversions.title") %></h1>
+    <p class="page-subtitle"><%= t("document_conversions.subtitle") %></p>
   </div>
 </header>
 
-<section class="panel document-upload-panel" aria-labelledby="document-upload-title">
-  <div class="panel-header">
-    <div>
-      <h2 id="document-upload-title"><%= t("document_conversions.new_conversion", default: "Yeni dönüşüm") %></h2>
-      <p><%= t("document_conversions.file_limit_hint", default: "PDF, en fazla 25 MB. İlk sürüm metin, temel tablolar, notlar ve PDF anotasyonlarını işler.") %></p>
-    </div>
+<%= form_with model: @document_conversion, url: finance_document_conversions_path, multipart: true, class: "panel stack",
+      data: {pdf_upload: true, max_bytes: PersonalFinance::DocumentConversion::MAX_SOURCE_PDF_BYTES, too_large: t("document_conversions.errors.file_too_large"), uploading: t("document_conversions.uploading")} do |form| %>
+  <%= render "personal_finance/shared/errors", record: @document_conversion %>
+  <%# file-picker: the real input covers the whole area, so clicking and dropping work without JavaScript. %>
+  <div class="file-picker dropzone">
+    <%= file_field_tag :pdf_file, accept: "application/pdf,.pdf", required: true, aria: {labelledby: "pdf-drop-title", describedby: "pdf-drop-hint"} %>
+    <%= finance_svg_icon("upload") %>
+    <strong id="pdf-drop-title" data-file-name aria-live="polite"><%= t("document_conversions.drop_title") %></strong>
+    <span id="pdf-drop-hint" class="field-hint"><%= t("document_conversions.drop_hint") %></span>
   </div>
-
-  <%= form_with model: @document_conversion, url: finance_document_conversions_path, multipart: true, class: "document-upload-form" do |form| %>
-    <%= render "personal_finance/shared/errors", record: @document_conversion %>
-    <div class="form-group">
-      <%= label_tag :pdf_file, t("document_conversions.pdf_file_label", default: "PDF dosyası") %>
-      <%= file_field_tag :pdf_file, accept: "application/pdf,.pdf", required: true, aria: {describedby: "pdf-file-hint"} %>
-      <p class="field-hint" id="pdf-file-hint"><%= t("document_conversions.pdf_file_hint", default: "Kaynak PDF, yeniden dönüştürme için hesabınıza ait dönüşüm kaydında saklanır; dosya yalnızca izole worker’a iletilir.") %></p>
-    </div>
-    <div class="form-group">
-      <%= form.label :custom_notes, t("document_conversions.custom_notes_label", default: "Ek notlar") %>
-      <%= form.text_area :custom_notes, rows: 4, maxlength: 10_000, placeholder: t("document_conversions.custom_notes_placeholder", default: "İsteğe bağlı: çıktıdaki YAML ön bilgisine eklenecek notlar") %>
-    </div>
-    <fieldset class="form-group annotation-mode-group" aria-describedby="annotation-mode-hint">
-      <legend><%= t("document_conversions.annotation_output", default: "Anotasyon çıktısı") %></legend>
-      <div class="annotation-mode-options">
-        <label><%= radio_button_tag :annotation_mode, "both", true %> <%= t("document_conversions.annotation_both", default: "Hem metin içinde hem ayrı bölümde") %></label>
-        <label><%= radio_button_tag :annotation_mode, "section" %> <%= t("document_conversions.annotation_section", default: "Yalnızca ayrı bölümde") %></label>
-        <label><%= radio_button_tag :annotation_mode, "inline" %> <%= t("document_conversions.annotation_inline", default: "Yalnızca metin içinde") %></label>
+  <p class="value-negative" role="alert" data-upload-error hidden></p>
+  <details>
+    <summary><%= t("document_conversions.options_summary") %></summary>
+    <div class="stack details-body">
+      <%= render "conversion_options" %>
+      <div class="form-group">
+        <%= form.label :custom_notes, t("document_conversions.custom_notes_label") %>
+        <%= form.text_area :custom_notes, rows: 3, maxlength: 10_000, placeholder: t("document_conversions.custom_notes_placeholder") %>
       </div>
-      <p class="field-hint" id="annotation-mode-hint"><%= t("document_conversions.annotation_hint", default: "Yapışkan notlar, bağlanacak metin bulunmadığında her zaman ayrı bölümde korunur.") %></p>
-    </fieldset>
-    <%= render "conversion_options" %>
-    <div class="form-actions">
-      <%= form.submit t("document_conversions.convert_button", default: "Markdown’a dönüştür"), class: "button button-primary" %>
     </div>
-  <% end %>
-</section>
+  </details>
+  <div class="form-actions">
+    <%= form.button t("document_conversions.convert_button"), class: "button button-primary" %>
+  </div>
+<% end %>
 
-<section class="panel document-history-panel" aria-labelledby="document-history-title">
-  <div class="panel-header"><div><h2 id="document-history-title"><%= t("document_conversions.history_title", default: "Son dönüşümler") %></h2><p><%= t("document_conversions.history_subtitle", default: "Yalnızca hesabınıza ait dönüşüm sonuçları listelenir.") %></p></div></div>
+<section class="panel" aria-labelledby="document-history-title">
+  <div class="panel-header"><h2 id="document-history-title"><%= t("document_conversions.history_title") %></h2></div>
   <% if @document_conversions.any? %>
-    <div class="document-history-list">
+    <ul class="list">
       <% @document_conversions.each do |conversion| %>
-        <article class="document-history-row">
-          <div class="document-history-main"><strong><%= conversion.source_filename %></strong><span><%= l(conversion.created_at, format: :short) %></span></div>
-          <div class="document-history-actions">
-            <span class="document-status document-status--<%= conversion.status %>"><%= conversion.status == "completed" ? t("document_conversions.status_ready", default: "Hazır") : conversion.status == "failed" ? t("document_conversions.status_failed", default: "Başarısız") : t("document_conversions.status_processing", default: "İşleniyor") %></span>
-            <%= link_to t("document_conversions.open", default: "Aç"), finance_document_conversion_path(conversion), class: "button button-secondary button-compact" %>
-            <%= button_to t("document_conversions.delete", default: "Sil"), finance_document_conversion_path(conversion), method: :delete, class: "button button-danger button-compact", form: {data: {confirm: t("document_conversions.delete_confirm", default: "Bu dönüşüm, kaynak PDF ve çıkarılan görseller kalıcı olarak silinecek. Devam edilsin mi?")}} %>
+        <li class="list-row">
+          <div class="list-main">
+            <%= link_to conversion.source_filename, finance_document_conversion_path(conversion), class: "list-title" %>
+            <div class="list-meta">
+              <span><%= l(conversion.created_at, format: :short) %></span>
+              <span class="badge-pill <%= {"completed" => "is-good", "failed" => "is-bad"}[conversion.status] %>"><%= t("document_conversions.status_#{conversion.status}") %></span>
+            </div>
           </div>
-        </article>
+          <%= button_to finance_document_conversion_path(conversion), method: :delete, class: "icon-button is-danger", title: t("document_conversions.delete"), aria: {label: "#{t("document_conversions.delete")}: #{conversion.source_filename}"}, form: {data: {confirm: t("document_conversions.delete_confirm")}} do %>
+            <%= finance_svg_icon("trash") %>
+          <% end %>
+        </li>
       <% end %>
-    </div>
+    </ul>
   <% else %>
-    <div class="empty-state"><p><%= t("document_conversions.empty_history", default: "Henüz dönüştürülmüş bir doküman yok.") %></p></div>
+    <div class="empty-state"><p><%= t("document_conversions.empty_history") %></p></div>
   <% end %>
 </section>
