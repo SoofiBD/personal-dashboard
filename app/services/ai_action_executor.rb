@@ -11,13 +11,13 @@ class AiActionExecutor
 
   def execute!
     action.with_lock do
-      raise Error, "Bu işlem artık beklemiyor." unless action.status == "pending"
-      raise Error, "Bu işlem için düzenleme yetkiniz yok." unless user.can_manage_workspace?
+      raise Error, I18n.t("ai_assistant.actions.not_pending") unless action.status == "pending"
+      raise Error, I18n.t("ai_assistant.actions.forbidden") unless user.can_manage_workspace?
       if action.expired?
         action.expire_if_needed!
-        raise Error, "Bu işlem için onay süresi doldu."
+        raise Error, I18n.t("ai_assistant.actions.expired")
       end
-      tool = AiTool.for_action(action.action_type) || raise(Error, "Desteklenmeyen işlem.")
+      tool = AiTool.for_action(action.action_type) || raise(Error, I18n.t("ai_assistant.actions.failed"))
 
       action.update!(status: "approved")
       result = ApplicationRecord.transaction { tool.new(user: user).apply(action) }
@@ -27,10 +27,10 @@ class AiActionExecutor
   rescue Error
     raise
   rescue ActiveRecord::RecordNotFound
-    raise Error, "İlgili kayıt artık bulunamadı."
+    raise Error, I18n.t("ai_assistant.actions.record_gone")
   rescue
-    action.update!(status: "failed", error_message: "İşlem tamamlanamadı.") if action.persisted?
-    raise Error, "İşlem tamamlanamadı. Lütfen panelden kontrol edin."
+    action.update!(status: "failed", error_message: I18n.t("ai_assistant.actions.failed")) if action.persisted?
+    raise Error, I18n.t("ai_assistant.actions.failed")
   end
 
   private

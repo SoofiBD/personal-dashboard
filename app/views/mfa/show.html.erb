@@ -1,29 +1,31 @@
-<section class="auth-card kinetic-card" aria-labelledby="mfa-title">
-  <div class="auth-card-header">
-    <div class="auth-brand-badge">
-      <div class="brand-icon auth-icon-pulse"><%= finance_svg_icon("vault", class: "icon-brand") %></div>
-      <div class="brand-text"><span class="brand-title"><%= t("app.name", default: "Personal") %></span><span class="brand-subtitle"><%= t("app.module", default: "Financial Hub") %></span></div>
-    </div>
-    <div class="auth-title-block">
-      <h1 id="mfa-title"><%= authenticated? ? t("auth.mfa_setup_title", default: "İki Adımlı Doğrulamayı Kur") : t("auth.mfa_verify_title", default: "Güvenlik Kodunu Girin") %></h1>
-      <p><%= authenticated? ? t("auth.mfa_setup_subtitle", default: "Doğrulama uygulamanıza aşağıdaki anahtarı ekleyin, ardından üretilen kodu onaylayın.") : t("auth.mfa_verify_subtitle", default: "Doğrulama uygulamanızdaki altı haneli kodla girişinizi tamamlayın.") %></p>
-    </div>
+<% setup = @setup_user.present? %>
+<%= render "sessions/brand" %>
+<section class="panel auth-card" aria-labelledby="auth-title">
+  <div>
+    <h1 id="auth-title"><%= t("auth.mfa_#{setup ? "setup" : "verify"}_title") %></h1>
+    <% unless setup %><p class="page-subtitle"><%= t("auth.mfa_verify_subtitle") %></p><% end %>
   </div>
-
-  <% if authenticated? %>
-    <div class="mfa-secret" aria-label="<%= t("auth.mfa_secret_aria", default: "Doğrulama uygulaması kurulum anahtarı") %>">
-      <span><%= t("auth.mfa_secret_label", default: "Kurulum anahtarı") %></span>
-      <code><%= @setup_user.mfa_secret %></code>
-      <small><%= t("app.common.account", default: "Hesap") %>: <%= @setup_user.name %> · Personal Dashboard</small>
+  <% if setup %>
+    <div class="stack">
+      <p><strong>1.</strong> <%= t("auth.mfa_step_app") %></p>
+      <div>
+        <p class="form-label"><%= t("auth.mfa_secret_label") %></p>
+        <code class="secret-code"><%= @setup_user.mfa_secret.scan(/.{1,4}/).join(" ") %></code>
+      </div>
+      <p class="field-hint"><%= t("auth.mfa_algorithm_hint") %></p>
+      <div>
+        <%= link_to t("auth.mfa_open_app"), Totp.provisioning_uri(account_name: @setup_user.login_identifier, issuer: t("app.name"), secret: @setup_user.mfa_secret), class: "button button-secondary" %>
+        <p class="field-hint auth-button-hint"><%= t("auth.mfa_open_hint") %></p>
+      </div>
+      <p><strong>2.</strong> <%= t("auth.mfa_step_code") %></p>
     </div>
   <% end %>
-
-  <%= form_with url: verify_mfa_path, method: :post, class: "auth-form" do |form| %>
-    <div class="form-group auth-field-group">
-      <%= form.label :code, t("auth.mfa_code_label", default: "Altı haneli doğrulama kodu") %>
-      <%= form.text_field :code, required: true, autofocus: true, inputmode: "numeric", pattern: "[0-9]{6}", maxlength: 6, autocomplete: "one-time-code", class: "auth-input mfa-code-input", "aria-describedby": "mfa-code-help" %>
-      <small id="mfa-code-help"><%= t("auth.mfa_code_help", default: "Kodlar 30 saniyede bir yenilenir.") %></small>
+  <%= form_with url: verify_mfa_path, class: "stack" do |form| %>
+    <div class="form-group">
+      <%= form.label :code, t("auth.mfa_code_label") %>
+      <%= form.text_field :code, required: true, autofocus: !setup, inputmode: "numeric", pattern: "[0-9]{6}", maxlength: 6, autocomplete: "one-time-code", class: "mfa-code num" %>
     </div>
-    <div class="auth-actions"><%= form.submit authenticated? ? t("auth.mfa_enable_btn", default: "MFA’yı Etkinleştir") : t("auth.mfa_complete_btn", default: "Girişi Tamamla"), class: "button button-primary auth-submit-btn" %></div>
+    <%= form.submit t("auth.mfa_#{setup ? "enable" : "complete"}_btn"), class: "button button-primary" %>
   <% end %>
+  <p><%= setup ? link_to(t("app.common.cancel"), profile_path, class: "text-link") : link_to(t("auth.mfa_other_account"), new_session_path, class: "text-link") %></p>
 </section>

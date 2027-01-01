@@ -33,4 +33,15 @@
     }
     reverse_proxy web:3000
   }
+
+  # Without a body and a type, Safari saves the failed page as an empty file.
+  handle_errors 413 {
+    header Content-Type "text/html; charset=utf-8"
+    respond "<!doctype html><html lang=\"tr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Dosya çok büyük</title><p>Dosya çok büyük. En fazla 25 MB yükleyebilirsin.</p><p lang=\"en\">The file is too large. The limit is 25 MB.</p></html>" 413
+  }
+  handle_errors {
+    header Content-Type "text/html; charset=utf-8"
+    header Cache-Control "no-store"
+    respond "<!doctype html><html lang=\"tr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Ulaşılamıyor</title><p>Uygulamaya şu anda ulaşılamıyor. Biraz bekleyip geri dön ve yeniden dene.</p><p lang=\"en\">The app cannot be reached right now. Wait a moment, go back and try again.</p></html>" {err.status_code}
+  }
 }

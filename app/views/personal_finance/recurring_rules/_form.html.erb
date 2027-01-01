@@ -1,22 +1,16 @@
 <%= form_with model: @recurring_rule, scope: :recurring_rule, url: finance_recurring_rule_path(@recurring_rule) do |form| %>
   <%= render "personal_finance/shared/errors", record: @recurring_rule %>
-  <div class="recurrence-grid">
-    <div class="form-group">
-      <%= form.label :recurrence_interval, t("recurring_rules.interval", default: "Tekrarlama sıklığı") %>
-      <%= form.select :recurrence_interval, [[t("transactions.recurrence.weekly", default: "Her hafta"), "weekly"], [t("transactions.recurrence.biweekly", default: "İki haftada bir"), "biweekly"], [t("transactions.recurrence.monthly", default: "Her ay"), "monthly"], [t("transactions.recurrence.yearly", default: "Her yıl"), "yearly"]] %>
-    </div>
-    <div class="form-group">
-      <%= form.label :recurrence_end_date, t("recurring_rules.end_date", default: "Bitiş tarihi (isteğe bağlı)") %>
-      <%= form.date_field :recurrence_end_date, min: @recurring_rule.starts_on %>
-    </div>
-    <div class="form-group">
-      <%= form.label :recurrence_count, t("recurring_rules.count", default: "Toplam işlem sayısı (isteğe bağlı)") %>
-      <%= form.number_field :recurrence_count, min: @recurring_rule.generated_count, step: 1 %>
-    </div>
+  <div class="form-group amount-field">
+    <%= form.label :amount, t("transactions.amount") %>
+    <div class="with-unit"><%= form.number_field :amount, value: amount_input_value(@recurring_rule.amount), step: 0.01, min: 0.01, inputmode: "decimal", autocomplete: "off", required: true, "aria-describedby": "rule_currency" %><span id="rule_currency"><%= @recurring_rule.account.currency %></span></div>
   </div>
-  <p class="field-hint"><%= t("recurring_rules.edit_hint", default: "Sadece gelecek işlemler güncellenir; daha önce oluşturulan işlemler aynı kalır.") %></p>
+  <div class="form-group">
+    <%= form.label :note, t("transactions.note") %>
+    <%= form.text_field :note, maxlength: 500, autocomplete: "off" %>
+  </div>
+  <%= render "schedule_fields", form: form, min_count: [@recurring_rule.generated_count, 1].max, min_date: @recurring_rule.starts_on %>
   <div class="form-actions">
-    <%= form.submit t("recurring_rules.update", default: "Planı Güncelle"), class: "button button-primary" %>
-    <%= link_to t("app.common.cancel", default: "İptal"), finance_recurring_rules_path, class: "button button-secondary" %>
+    <%= form.submit t("app.common.save"), class: "button button-primary" %>
+    <%= link_to t("app.common.cancel"), finance_recurring_rules_path, class: "button button-ghost" %>
   </div>
 <% end %>

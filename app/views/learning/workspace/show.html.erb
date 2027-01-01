@@ -1,14 +1,71 @@
-<div class="learning-shell"><%= render "header" %><section class="learning-panel"><h2><%= @item.display_title %></h2>
-<% if @item.source_key&.start_with?("roadmap:") %><p><%= t("learning.seeds.#{@item.source_key.delete_prefix('roadmap:')}.hint") %></p><% end %>
-<% if @item.resource_key && Learning::Catalog.resource(@item.resource_key) %><%= link_to t("learning.source"), learning_resource_path(@item.resource_key), class: "btn btn-secondary" %><% end %>
-<% if @item.source_key&.start_with?("question:") && (question = Learning::Catalog.questions.find { |q| "question:#{q['slug']}" == @item.source_key }) %><%= link_to t("learning.open_question"), question.fetch("url"), target: "_blank", rel: "noopener noreferrer", class: "btn btn-secondary" %><% end %>
-<%= render "form" %></section>
-<section class="learning-panel"><h2><%= t("learning.practice") %></h2><p><%= t("learning.review_hint") %></p>
-<% if @attempt.errors.any? %><div role="alert"><%= t("learning.errors") %><ul><% @attempt.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div><% end %>
-<%= form_with model: @attempt, scope: :attempt, url: practice_learning_item_path(@item), class: "learning-form" do |f| %>
-<div><%= f.label :outcome, t("learning.fields.outcome") %><%= f.select :outcome, Learning::Attempt::OUTCOMES.map { |v| [t("learning.outcomes.#{v}"), v] } %></div>
-<div><%= f.label :minutes, t("learning.fields.minutes") %><%= f.number_field :minutes, min: 1, max: 1440, required: true %></div>
-<div><%= f.label :confidence, t("learning.fields.confidence") %><%= f.number_field :confidence, min: 0, max: 5, required: true %></div>
-<div class="learning-wide"><%= f.label :reflection, t("learning.fields.reflection") %><p id="reflection-help"><%= t("learning.reflection_hint") %></p><%= f.text_area :reflection, rows: 5, maxlength: 20000, aria: {describedby: "reflection-help"} %></div><div><%= f.submit t("learning.save"), class: "btn btn-primary" %></div><% end %></section>
-<section class="learning-panel"><h2><%= t("learning.history") %></h2><% if @history.empty? %><p><%= t("learning.no_history") %></p><% end %><% @history.each do |attempt| %><article class="learning-history"><strong><%= l(attempt.created_at, format: :short) %> · <%= t("learning.outcomes.#{attempt.outcome}") %> · <%= attempt.minutes %> <%= t("learning.minute") %> · <%= attempt.confidence %>/5</strong><%= simple_format(attempt.reflection) %></article><% end %></section>
-<details class="learning-panel"><summary><%= t("learning.delete") %></summary><p><%= t("learning.delete_hint") %></p><%= button_to t("learning.delete"), learning_item_path(@item), method: :delete, class: "btn btn-danger" %></details></div>
+<% question = Learning::Catalog.questions.find { |q| "question:#{q["slug"]}" == @item.source_key } if @item.source_key&.start_with?("question:") %>
+<header class="page-header">
+  <div>
+    <h1><%= @item.title.present? ? @item.display_title : @item.title_was %></h1>
+    <p class="list-meta">
+      <span><%= t("learning.statuses.#{@item.status_was}") %></span>
+      <span><%= t("learning.tracks.#{@item.track_was}") %></span>
+      <span><%= @item.estimated_minutes_was %> <%= t("learning.minute") %></span>
+      <% if @item.review_on_was %><span><%= t("learning.review_short", date: l(@item.review_on_was)) %></span><% end %>
+    </p>
+  </div>
+  <div class="page-actions">
+    <%= link_to t("learning.back"), learning_root_path, class: "button button-ghost" %>
+    <% if @item.resource_key && Learning::Catalog.resource(@item.resource_key) %>
+      <%= link_to t("learning.source"), learning_resource_path(@item.resource_key), class: "button button-secondary" %>
+    <% end %>
+    <% if question %>
+      <%= link_to t("learning.open_question"), question.fetch("url"), target: "_blank", rel: "noopener noreferrer", class: "button button-secondary" %>
+    <% end %>
+  </div>
+</header>
+
+<% if @item.source_key&.start_with?("roadmap:") %>
+  <p class="learning-tip"><%= t("learning.seeds.#{@item.source_key.delete_prefix("roadmap:")}.hint") %></p>
+<% end %>
+
+<section class="form-panel" aria-labelledby="learning-practice-title">
+  <div class="panel-header"><h2 id="learning-practice-title"><%= t("learning.practice") %></h2><p><%= t("learning.review_hint") %></p></div>
+  <%= form_with model: @attempt, scope: :attempt, url: practice_learning_item_path(@item) do |f| %>
+    <%= render "errors", record: @attempt %>
+    <div class="form-grid">
+      <div class="form-group"><%= f.label :outcome, t("learning.fields.outcome") %><%= f.select :outcome, Learning::Attempt::OUTCOMES.map { |value| [t("learning.outcomes.#{value}"), value] } %></div>
+      <div class="form-group"><%= f.label :minutes, t("learning.fields.minutes") %><%= f.number_field :minutes, min: 1, max: 1440, required: true %></div>
+      <div class="form-group"><%= f.label :confidence, t("learning.fields.confidence") %><%= f.number_field :confidence, min: 0, max: 5, required: true %></div>
+    </div>
+    <div class="form-group">
+      <%= f.label :reflection, t("learning.fields.reflection") %>
+      <%= f.text_area :reflection, rows: 4, maxlength: 20000, aria: {describedby: "reflection-help"} %>
+      <p id="reflection-help" class="field-hint"><%= t("learning.reflection_hint") %></p>
+    </div>
+    <div class="form-actions"><%= f.button t("learning.practice_save"), class: "button button-primary" %></div>
+  <% end %>
+</section>
+
+<section class="panel" aria-labelledby="learning-history-title">
+  <div class="panel-header"><h2 id="learning-history-title"><%= t("learning.history") %></h2></div>
+  <% if @history.empty? %><p class="text-muted"><%= t("learning.no_history") %></p><% end %>
+  <ul class="list">
+    <% @history.each do |attempt| %>
+      <li class="list-row">
+        <div class="list-main">
+          <span class="list-title"><%= t("learning.outcomes.#{attempt.outcome}") %></span>
+          <div class="list-meta">
+            <span><%= l(attempt.created_at, format: :short) %></span>
+            <span><%= attempt.minutes %> <%= t("learning.minute") %></span>
+            <span><%= t("learning.confidence_short", value: attempt.confidence) %></span>
+          </div>
+          <%= simple_format(h(attempt.reflection)) if attempt.reflection.present? %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<details class="panel" <%= "open" if @item.errors.any? %>>
+  <summary><%= t("learning.edit") %></summary>
+  <div class="details-body stack">
+    <%= render "form", submit: t("learning.save") %>
+    <%= button_to t("learning.delete"), learning_item_path(@item), method: :delete, class: "button button-danger", form: {data: {confirm: t("learning.delete_confirm")}} %>
+  </div>
+</details>

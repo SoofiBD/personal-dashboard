@@ -1,1 +1,11 @@
-<div class="learning-shell"><%= render "header" %><article class="learning-panel"><h2><%= @resource['title'] %></h2><p><%= t("learning.source_hint") %></p><div class="learning-source learning-markdown" lang="en"><%= Learning::Markdown.render(@body, resource_id: @resource.fetch("id")) %></div><footer>Tech Interview Handbook · Copyright (c) 2017-Present Yangshun Tay · MIT</footer></article></div>
+<header class="page-header">
+  <div>
+    <h1 lang="en"><%= @resource["title"] %></h1>
+    <p class="page-subtitle"><%= t("learning.source_hint") %></p>
+  </div>
+  <div class="page-actions"><%= link_to t("learning.library"), learning_library_path, class: "button button-ghost" %></div>
+</header>
+<article class="panel">
+  <div class="learning-markdown" lang="en"><%= Learning::Markdown.render(@body, resource_id: @resource.fetch("id")) %></div>
+  <p class="field-hint" lang="en">Tech Interview Handbook · Copyright (c) 2017-Present Yangshun Tay · MIT</p>
+</article>

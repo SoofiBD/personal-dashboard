@@ -13,7 +13,7 @@ class AiActionsControllerTest < PersonalFinance::IntegrationTest
     assert_equal "pending", action.reload.status
   end
 
-  test "approval requires reviewing the exact escaped proposal payload" do
+  test "the approval card shows the exact escaped proposal payload next to its buttons" do
     action = AiAction.propose!(
       user: User.dashboard_owner,
       action_type: "learning.create_program",
@@ -24,9 +24,8 @@ class AiActionsControllerTest < PersonalFinance::IntegrationTest
     get ai_assistant_path
 
     assert_response :success
-    assert_select ".ai-action-review pre", text: /Week 1 <script>alert\(1\)<\/script>/
-    assert_select ".ai-action-review pre", text: /2026-10-01/
-    assert_select ".ai-action-review script", count: 0
-    assert_select ".ai-action-review form[action='#{approve_ai_action_path(action)}']", count: 1
+    assert_select ".approval-card dd", text: /Week 1 <script>alert\(1\)<\/script> · 2026-10-01/
+    assert_select ".approval-card script", count: 0
+    assert_select ".approval-card form[action='#{approve_ai_action_path(action)}']", count: 1
   end
 end

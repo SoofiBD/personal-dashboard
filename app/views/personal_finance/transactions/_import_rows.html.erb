@@ -1,0 +1,15 @@
+<%# locals: (rows:, account:) -%>
+<ul class="list import-rows">
+  <% rows.first(50).each do |row| %>
+    <% kind = row["kind"] if %w[income expense transfer].include?(row["kind"]) %>
+    <li class="list-row">
+      <div class="list-main">
+        <div class="list-title"><%= row["note"].presence || row["category"].presence || t("app.common.uncategorized") %></div>
+        <div class="list-meta"><span><%= t("import.line", number: row["line"]) %></span><span><%= row["occurred_on"] ? l(Date.iso8601(row["occurred_on"])) : row["date"].presence || "—" %></span><% if kind %><span><%= t("transactions.kinds.#{kind}") %></span><% end %><% if row["category"].present? && row["note"].present? %><span><%= row["category"] %></span><% end %></div>
+        <% if row["error"].present? %><p class="import-error"><%= row["error"] %></p><% end %>
+      </div>
+      <strong class="num"><%= row["amount"].present? ? account_currency(row["amount"], account) : "—" %></strong>
+    </li>
+  <% end %>
+</ul>
+<% if rows.size > 50 %><p class="text-muted"><%= t("import.more_rows", count: rows.size - 50) %></p><% end %>

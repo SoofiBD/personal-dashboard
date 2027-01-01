@@ -13,14 +13,14 @@ module PersonalFinance
       bounds = %w[left top width height].index_with { |key| Integer(params.require(key).to_s, 10) }
       unless bounds.values.all? { |value| value >= 0 } && bounds["width"] > 0 && bounds["height"] > 0 &&
           bounds["left"] + bounds["width"] <= @asset.width && bounds["top"] + bounds["height"] <= @asset.height
-        return render json: {error: "Kırpma alanı görsel sınırları içinde olmalı."}, status: :unprocessable_entity
+        return render json: {error: t("document_conversions.errors.crop_out_of_bounds")}, status: :unprocessable_entity
       end
 
       data = PdfConversionClient.new.crop_image(asset: @asset, bounds: bounds)
       @asset.cropped_file.attach(io: StringIO.new(data), filename: @asset.filename, content_type: @asset.content_type)
       render json: {saved: true}
     rescue ArgumentError, ActionController::ParameterMissing
-      render json: {error: "Geçerli bir kırpma alanı seçin."}, status: :unprocessable_entity
+      render json: {error: t("document_conversions.errors.crop_invalid")}, status: :unprocessable_entity
     rescue PdfConversionClient::Error => error
       render json: {error: error.message}, status: :unprocessable_entity
     end

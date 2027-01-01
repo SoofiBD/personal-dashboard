@@ -7,8 +7,11 @@ class MfaController < ApplicationController
 
   def show
     if authenticated?
+      # Once MFA is on, the secret must never be shown again.
+      return redirect_to(profile_path) if current_user.mfa_enabled?
+
       @setup_user = current_user
-      @setup_user.prepare_mfa! unless @setup_user.mfa_enabled? || @setup_user.mfa_pending_setup?
+      @setup_user.prepare_mfa! unless @setup_user.mfa_pending_setup?
     else
       @challenge_user = pending_mfa_user
       redirect_to new_session_path, alert: I18n.t("backend.mfa.password_first") unless @challenge_user
@@ -96,6 +99,6 @@ class MfaController < ApplicationController
     audit_security_event("mfa_challenge_throttled")
     reset_session
     response.set_header("Retry-After", MFA_ATTEMPT_WINDOW.to_i.to_s)
-    render plain: "Too many MFA attempts. Try again later.", status: :too_many_requests
+    render "sessions/throttled", status: :too_many_requests, locals: {minutes: MFA_ATTEMPT_WINDOW.in_minutes.to_i}
   end
 end

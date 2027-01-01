@@ -27,7 +27,7 @@ Commit the bundle output. `config/initializers/assets.rb` precompiles it.
   `[data-mde-app]` root + `[data-mde-assets]` JSON. Bundle mirrors content into
   `[data-mde-export]` hidden fields and owns `[data-save-markdown]`,
   `[data-copy-markdown]`, `[data-insert-image]` on the page.
-- Notes (`data-md-editor="notes"`): wraps the form, hides the textarea, syncs live.
+- `data-mde-strings`: JSON of interface labels (`document_conversions.editor` in the locale files).
 
 ## AI hook (planned)
 

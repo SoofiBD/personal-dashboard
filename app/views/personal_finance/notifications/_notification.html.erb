@@ -1,0 +1,9 @@
+<% icon = {"goal" => "target", "subscription" => "subscription", "debt" => "debt"}.fetch(notification.kind.to_s[/\A[a-z]+/], "alert") %>
+<li class="list-row notification-row">
+  <%= finance_svg_icon(icon) %>
+  <div class="list-main">
+    <h3 class="list-title"><%= notification.title %></h3>
+    <p><%= notification.body %></p>
+    <time class="list-meta num" datetime="<%= notification.created_at.iso8601 %>"><%= l(notification.created_at, format: :long) %></time>
+  </div>
+</li>

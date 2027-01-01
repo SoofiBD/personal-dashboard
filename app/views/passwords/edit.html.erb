@@ -1,22 +1,14 @@
-<div class="auth-form">
-  <h1 class="auth-title"><%= t("backend.passwords.reset_title", default: "Yeni Parola Belirleyin") %></h1>
-  <p class="auth-subtitle"><%= t("backend.passwords.reset_subtitle", default: "Yeni parolanız en az 16 karakter olmalıdır.") %></p>
-
-  <%= form_with scope: :user, url: password_path(token: params[:token]), method: :patch, class: "auth-form-inner" do |form| %>
-    <div class="form-field">
-      <%= form.label :password, t("backend.passwords.new_password", default: "Yeni Parola") %>
-      <%= form.password_field :password, required: true, autocomplete: "new-password", class: "form-input", minlength: 16, maxlength: 72 %>
-    </div>
-
-    <div class="form-field">
-      <%= form.label :password_confirmation, t("backend.passwords.confirm_password", default: "Parola Tekrar") %>
-      <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", class: "form-input", minlength: 16, maxlength: 72 %>
-    </div>
-
-    <%= form.submit t("backend.passwords.update_password", default: "Parolayı Güncelle"), class: "btn btn-primary btn-block" %>
-  <% end %>
-
-  <div class="auth-footer">
-    <%= link_to t("backend.passwords.back_to_login", default: "Girişe Dön"), new_session_path %>
+<%= render "sessions/brand" %>
+<section class="panel auth-card" aria-labelledby="auth-title">
+  <div>
+    <h1 id="auth-title"><%= t("backend.passwords.reset_title") %></h1>
+    <p class="page-subtitle"><%= t("backend.passwords.reset_subtitle") %></p>
   </div>
-</div>
+  <%= render "sessions/form_errors", messages: @user.errors.full_messages %>
+  <%= form_with scope: :user, url: password_path(token: params[:token]), method: :patch, class: "stack" do |form| %>
+    <%= render "sessions/password_field", form: form, field: :password, label: t("backend.passwords.new_password"), autocomplete: "new-password", hint: t("auth.password_hint") %>
+    <%= render "sessions/password_field", form: form, field: :password_confirmation, label: t("backend.passwords.confirm_password"), autocomplete: "new-password" %>
+    <%= form.submit t("backend.passwords.update_password"), class: "button button-primary" %>
+  <% end %>
+  <p><%= link_to t("auth.back_to_login"), new_session_path, class: "text-link" %></p>
+</section>

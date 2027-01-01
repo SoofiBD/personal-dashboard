@@ -1,23 +1,18 @@
-<div class="auth-form">
-  <h1 class="auth-title">Kurtarma Koduyla Parola Sıfırla</h1>
-  <p class="auth-subtitle">Daha önce profilinizde oluşturduğunuz tek kullanımlık kodu girin. Yeni parolanız en az 16 karakter olmalıdır.</p>
-  <% if @error.present? %><div class="form-errors" role="alert"><%= @error %></div><% end %>
-
-  <%= form_with scope: :user, url: recover_password_path, method: :post, class: "auth-form-inner" do |form| %>
-    <div class="form-field">
-      <%= label_tag :recovery_code, "Kurtarma kodu" %>
-      <%= password_field_tag :recovery_code, nil, required: true, autocomplete: "off", class: "form-input" %>
+<%= render "sessions/brand" %>
+<section class="panel auth-card" aria-labelledby="auth-title">
+  <div>
+    <h1 id="auth-title"><%= t("backend.passwords.recovery_title") %></h1>
+    <p class="page-subtitle"><%= t("backend.passwords.recovery_subtitle") %></p>
+  </div>
+  <%= render "sessions/form_errors", messages: [@error].compact %>
+  <%= form_with scope: :user, url: recover_password_path, class: "stack" do |form| %>
+    <div class="form-group">
+      <%= label_tag :recovery_code, t("backend.passwords.recovery_code") %>
+      <%= text_field_tag :recovery_code, nil, required: true, autofocus: true, autocomplete: "off", autocapitalize: "none", spellcheck: false %>
     </div>
-    <div class="form-field">
-      <%= form.label :password, "Yeni parola" %>
-      <%= form.password_field :password, required: true, autocomplete: "new-password", class: "form-input", minlength: 16, maxlength: 72 %>
-    </div>
-    <div class="form-field">
-      <%= form.label :password_confirmation, "Yeni parola tekrarı" %>
-      <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", class: "form-input", minlength: 16, maxlength: 72 %>
-    </div>
-    <%= form.submit "Parolayı Güncelle", class: "btn btn-primary btn-block" %>
+    <%= render "sessions/password_field", form: form, field: :password, label: t("backend.passwords.new_password"), autocomplete: "new-password", hint: t("auth.password_hint") %>
+    <%= render "sessions/password_field", form: form, field: :password_confirmation, label: t("backend.passwords.confirm_password"), autocomplete: "new-password" %>
+    <%= form.submit t("backend.passwords.update_password"), class: "button button-primary" %>
   <% end %>
-
-  <div class="auth-footer"><%= link_to "Girişe dön", new_session_path %></div>
-</div>
+  <p><%= link_to t("auth.back_to_login"), new_session_path, class: "text-link" %></p>
+</section>

@@ -16,6 +16,23 @@ class AiToolTest < ActiveSupport::TestCase
     assert_equal FinanceTool, AiTool.for_action("finance.create_expense")
   end
 
+  test "the overview converts every amount to the user's currency" do
+    user = User.create!(name: "Currencies", currency: "TRY", time_zone: "Europe/Istanbul", role: "owner")
+    PersonalFinance::ExchangeRate.create!(user: user, base_currency: "USD", quote_currency: "TRY", rate: 40)
+    food = user.finance_categories.create!(name: "Food", kind: "expense", color: "#EF4444")
+    salary = user.finance_categories.create!(name: "Salary", kind: "income", color: "#10B981")
+    %w[TRY USD EUR].each do |currency|
+      account = user.financial_accounts.create!(name: currency, kind: "bank", opening_balance: 100, currency: currency)
+      user.finance_transactions.create!(account: account, category: food, kind: "expense", amount: 2, occurred_on: Date.current)
+      user.finance_transactions.create!(account: account, category: salary, kind: "income", amount: 3, occurred_on: Date.current)
+    end
+    tool = DashboardTool.new(user: user)
+
+    assert_equal({currency: "TRY", currencies_without_rate: ["EUR"], total_balance: 101.0 * 41, today_expense: 82.0, today_income: 123.0, today_net: 41.0},
+      tool.get_overview[:finance])
+    assert_equal({"TRY" => 2, "USD" => 2, "EUR" => 2}, tool.get_recent_activity.map { |entry| entry[:currency] }.tally)
+  end
+
   test "call runs only declared functions with declared parameters" do
     tool = LearningTool.new(user: User.dashboard_owner)
 
@@ -32,6 +49,16 @@ class AiToolTest < ActiveSupport::TestCase
 
     assert_includes activity.map { |entry| entry[:type] }, "learning_attempt"
     assert_equal activity.map { |entry| entry[:at] }.sort.reverse, activity.map { |entry| entry[:at] }
+  end
+
+  test "an approved practice attempt schedules the next review like the practice form" do
+    user = User.dashboard_owner
+    item = user.learning_items.create!(title: "Graphs")
+    proposal = LearningTool.new(user: user).call("record_attempt", {"item_id" => item.id, "outcome" => "solved", "minutes" => 30, "confidence" => 3})
+
+    AiActionExecutor.new(AiAction.find(proposal[:action_id])).execute!
+
+    assert_equal ["review", 3, Date.current + 4], [item.reload.status, item.confidence, item.review_on]
   end
 
   test "expense is rejected early for an unknown category and lists the real ones" do

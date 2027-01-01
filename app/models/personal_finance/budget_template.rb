@@ -35,6 +35,11 @@ module PersonalFinance
       template
     end
 
+    def total
+      resolved = resolved_allocations(user)
+      allocation_data.sum { |item| item["planned_amount"].to_d } - resolved.sum(&:last) + BudgetAllocation.combine(resolved)
+    end
+
     def apply_to!(budget)
       allocations = resolved_allocations(budget.user)
       raise ActiveRecord::RecordInvalid, self if allocations.empty?
@@ -44,7 +49,7 @@ module PersonalFinance
         allocations.each do |category, amount|
           budget.allocations.create!(category: category, planned_amount: amount)
         end
-        budget.update!(planned_income: allocations.sum { |_category, amount| amount })
+        budget.update!(planned_income: BudgetAllocation.combine(allocations)) unless budget.planned_income.positive?
       end
     end
 
@@ -64,7 +69,7 @@ module PersonalFinance
     def valid_allocation_data
       return if allocation_data.is_a?(Array) && allocation_data.all? { |item| item.is_a?(Hash) && item["category_name"].present? && item["planned_amount"].present? }
 
-      errors.add(:allocation_data, "must contain category allocations")
+      errors.add(:allocation_data, :blank)
     end
   end
 end

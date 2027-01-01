@@ -7,6 +7,8 @@ module PersonalFinance
     validates :name, presence: true, length: {maximum: 100}
     validates :price, numericality: {greater_than: 0}
     validates :down_payment, :monthly_cost, numericality: {greater_than_or_equal_to: 0}
+    # Only in the form: an older plan in a backup must stay restorable.
+    validates :down_payment, numericality: {less_than_or_equal_to: :price}, if: :price, on: :form
     validate :goal_owned_by_user
 
     def assessment
@@ -16,7 +18,7 @@ module PersonalFinance
     private
 
     def goal_owned_by_user
-      errors.add(:savings_goal, "is invalid") if savings_goal && savings_goal.user_id != user_id
+      errors.add(:savings_goal, :invalid) if savings_goal && savings_goal.user_id != user_id
     end
   end
 end

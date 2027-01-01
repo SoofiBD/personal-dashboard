@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Run the Rails tests inside the local compose stack against a dedicated test database.
+# compose.yaml sets DATABASE_URL to the development database, and DATABASE_URL wins over
+# config/database.yml, so a plain `exec web bin/rails test` must never be used.
+# Usage: bin/docker-test [test files...]      TEST_DB=name bin/docker-test   (parallel runs)
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+envval() { grep -E "^$1=" .env.local | tail -n1 | cut -d= -f2-; }
+db="${TEST_DB:-personal_dashboard_test}"
+[[ "$db" == *test* ]] || { echo "TEST_DB must contain 'test'" >&2; exit 1; }
+url="postgresql://$(envval POSTGRES_USER):$(envval POSTGRES_PASSWORD)@db:5432/$db"
+docker compose --env-file .env.local exec -T -e RAILS_ENV=test -e DATABASE_URL="$url" -e TEST_DATABASE_URL="$url" web \
+  sh -c 'bin/rails db:create db:schema:load >/dev/null && exec bin/rails test "$@"' sh "$@"

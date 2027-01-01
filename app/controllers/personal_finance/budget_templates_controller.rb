@@ -9,31 +9,31 @@ module PersonalFinance
 
     def update
       if @template.predefined?
-        redirect_to finance_budget_templates_path, alert: "Hazır şablonların adı değiştirilemez."
+        redirect_to finance_budget_templates_path, alert: I18n.t("backend.personal_finance.budget_templates.predefined_name")
         return
       end
 
       @template.update!(template_params)
-      redirect_to finance_budget_templates_path, notice: "Şablon adı güncellendi."
+      redirect_to finance_budget_templates_path, notice: I18n.t("backend.personal_finance.budget_templates.renamed")
     rescue ActiveRecord::RecordInvalid
-      redirect_to finance_budget_templates_path, alert: "Şablon adı güncellenemedi."
+      redirect_to finance_budget_templates_path, alert: I18n.t("backend.personal_finance.budget_templates.rename_failed")
     end
 
     def destroy
       if @template.predefined?
-        redirect_to finance_budget_templates_path, alert: "Hazır şablonlar silinemez."
+        redirect_to finance_budget_templates_path, alert: I18n.t("backend.personal_finance.budget_templates.predefined_delete")
       else
         @template.destroy!
-        redirect_to finance_budget_templates_path, notice: "Şablon silindi."
+        redirect_to finance_budget_templates_path, notice: I18n.t("backend.personal_finance.budget_templates.deleted")
       end
     end
 
     def refresh
       budget = owned(BudgetPeriod).find_by!(starts_on: Date.strptime(params[:month], "%Y-%m").beginning_of_month)
       BudgetTemplate.save_budget!(user: current_panel_user, budget: budget, name: @template.name)
-      redirect_to finance_budget_templates_path, notice: "Şablon seçilen ayın bütçesiyle güncellendi."
+      redirect_to finance_budget_templates_path, notice: I18n.t("backend.personal_finance.budget_templates.refreshed")
     rescue ArgumentError, ActiveRecord::RecordNotFound
-      redirect_to finance_budget_templates_path, alert: "Güncellenecek geçerli bir bütçe ayı seçin."
+      redirect_to finance_budget_templates_path, alert: I18n.t("backend.personal_finance.budget_templates.invalid_month")
     end
 
     private

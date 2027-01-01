@@ -6,6 +6,8 @@ module PersonalFinance
     has_many :transactions, class_name: "PersonalFinance::Transaction", foreign_key: :financial_account_id, dependent: :restrict_with_error
     has_many :recurring_rules, class_name: "PersonalFinance::RecurringRule", foreign_key: :financial_account_id, dependent: :restrict_with_error
 
+    has_many :transaction_imports, class_name: "PersonalFinance::TransactionImport", foreign_key: :financial_account_id, dependent: :delete_all
+
     enum :kind, {cash: "cash", bank: "bank", card: "card", savings: "savings"}, validate: true
 
     scope :active, -> { where(is_active: true) }
@@ -18,7 +20,7 @@ module PersonalFinance
     end
 
     def current_balance
-      opening_balance + transactions.sum(self.class.balance_sql)
+      opening_balance + transactions.where(occurred_on: ..Date.current).sum(self.class.balance_sql)
     end
 
     def balance_history(months: 6)
@@ -54,7 +56,25 @@ module PersonalFinance
     end
 
     def self.balance_sql
-      "CASE WHEN kind = 'income' THEN amount WHEN kind = 'expense' THEN -amount WHEN kind = 'transfer' AND transfer_direction = 'inbound' THEN amount WHEN kind = 'transfer' AND transfer_direction = 'outbound' THEN -amount ELSE 0 END"
+      "CASE WHEN finance_transactions.kind = 'income' THEN finance_transactions.amount WHEN finance_transactions.kind = 'expense' THEN -finance_transactions.amount WHEN finance_transactions.kind = 'transfer' AND finance_transactions.transfer_direction = 'inbound' THEN finance_transactions.amount WHEN finance_transactions.kind = 'transfer' AND finance_transactions.transfer_direction = 'outbound' THEN -finance_transactions.amount ELSE 0 END"
+    end
+
+    # Accounts with a `balance` attribute in their own currency, in one query.
+    def self.with_balance
+      left_joins(:transactions).group("financial_accounts.id")
+        .select(sanitize_sql(["financial_accounts.*, financial_accounts.opening_balance + COALESCE(SUM(#{balance_sql}) FILTER (WHERE finance_transactions.occurred_on <= ?), 0) AS balance", Date.current]))
+    end
+
+    # Active accounts in the user's currency; accounts without an exchange rate are left out.
+    def self.total_balance(user)
+      converter = CurrencyConverter.new(user)
+      active.where(user: user).with_balance.sum { |account| converter.convert(account.balance, account.currency) || 0 }
+    end
+
+    # Currencies that total_balance leaves out because no exchange rate is stored.
+    def self.missing_rate_currencies(user)
+      converter = CurrencyConverter.new(user)
+      active.where(user: user).distinct.pluck(:currency).reject { |currency| converter.convert(1, currency) }.sort
     end
   end
 end

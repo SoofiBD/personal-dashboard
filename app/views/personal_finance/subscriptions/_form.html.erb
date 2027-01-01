@@ -1,9 +1,23 @@
-<%= form_with model: subscription, scope: :subscription, url: subscription.persisted? ? finance_subscription_path(subscription) : finance_subscriptions_path, class: "subscription-form" do |form| %>
-  <% if subscription.errors.any? %><div class="form-errors"><%= subscription.errors.full_messages.to_sentence %></div><% end %>
-  <div class="form-group"><%= form.label :name, t("subscriptions.name") %><%= form.text_field :name, required: true, maxlength: 100, class: "form-control", placeholder: t("subscriptions.name_placeholder") %></div>
-  <div class="form-grid"><div class="form-group"><%= form.label :amount, t("subscriptions.amount") %><%= form.number_field :amount, min: 0.01, step: 0.01, required: true, class: "form-control" %></div><div class="form-group"><%= form.label :billing_interval, t("subscriptions.billing_interval") %><%= form.select :billing_interval, [[t("subscriptions.intervals.monthly"), "monthly"], [t("subscriptions.intervals.yearly"), "yearly"]], {}, class: "form-control" %></div></div>
-  <div class="form-grid"><div class="form-group"><%= form.label :renewal_on, t("subscriptions.renewal_on") %><%= form.date_field :renewal_on, class: "form-control" %></div><div class="form-group"><%= form.label :last_used_on, t("subscriptions.last_used_on") %><%= form.date_field :last_used_on, class: "form-control" %></div></div>
-  <div class="form-group"><%= form.label :recurring_rule_id, t("subscriptions.link_recurring") %><%= form.select :recurring_rule_id, options_from_collection_for_select(@recurring_rules, :id, :note, subscription.recurring_rule_id), {include_blank: t("subscriptions.no_link")}, class: "form-control" %></div>
-  <label class="checkbox-label"><%= form.check_box :active %> <%= t("subscriptions.active_subscription") %></label>
-  <div class="form-actions"><%= form.submit t("subscriptions.save"), class: "button button-primary" %><%= link_to t("app.common.cancel"), finance_subscriptions_path, class: "button button-secondary" %></div>
+<%# locals: (subscription:) -%>
+<%= form_with model: subscription, scope: :subscription, url: subscription.persisted? ? finance_subscription_path(subscription) : finance_subscriptions_path do |form| %>
+  <%= render "personal_finance/shared/errors", record: subscription %>
+  <div class="form-group"><%= form.label :name, t("subscriptions.name") %><%= form.text_field :name, required: true, maxlength: 100, autocomplete: "off", placeholder: t("subscriptions.name_placeholder") %></div>
+  <div class="form-grid">
+    <div class="form-group">
+      <%= form.label :amount, t("subscriptions.amount") %>
+      <div class="with-unit"><%= form.number_field :amount, value: amount_input_value(subscription.amount), min: 0.01, step: 0.01, inputmode: "decimal", autocomplete: "off", required: true, "aria-describedby": "subscription_currency" %><span id="subscription_currency"><%= current_panel_user.currency %></span></div>
+    </div>
+    <div class="form-group"><%= form.label :billing_interval, t("subscriptions.billing_interval") %><%= form.select :billing_interval, %w[monthly yearly].map { |value| [t("subscriptions.intervals.#{value}"), value] } %></div>
+    <div class="form-group"><%= form.label :renewal_on, t("subscriptions.renewal_on") %><%= form.date_field :renewal_on, "aria-describedby": "renewal_hint" %><p class="field-hint" id="renewal_hint"><%= t("subscriptions.renewal_hint") %></p></div>
+    <div class="form-group"><%= form.label :last_used_on, t("subscriptions.last_used_on") %><%= form.date_field :last_used_on, max: Date.current, "aria-describedby": "last_used_hint" %><p class="field-hint" id="last_used_hint"><%= t("subscriptions.last_used_hint") %></p></div>
+  </div>
+  <% if @recurring_rules.any? || subscription.recurring_rule %>
+    <div class="form-group">
+      <%= form.label :recurring_rule_id, t("subscriptions.link_recurring") %>
+      <%= form.select :recurring_rule_id, (@recurring_rules.to_a | [subscription.recurring_rule].compact).map { |rule| ["#{rule.note.presence || rule.category&.name || t("app.common.uncategorized")}, #{account_currency(rule.amount, rule.account)}", rule.id] }, {include_blank: t("subscriptions.no_link")}, "aria-describedby": "recurring_hint" %>
+      <p class="field-hint" id="recurring_hint"><%= t("subscriptions.link_hint") %></p>
+    </div>
+  <% end %>
+  <% if subscription.persisted? %><label class="check"><%= form.check_box :active %><span><%= t("subscriptions.active_subscription") %></span></label><% end %>
+  <div class="form-actions"><%= form.submit subscription.persisted? ? t("app.common.save") : t("subscriptions.add"), class: "button button-primary" %><%= link_to t("app.common.cancel"), finance_subscriptions_path, class: "button button-ghost" %></div>
 <% end %>

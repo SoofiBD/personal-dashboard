@@ -1,79 +1,101 @@
+<%
+  today = Date.current
+  presets = {
+    this_month: today.all_month, last_month: today.prev_month.all_month,
+    last_three_months: today.beginning_of_month.advance(months: -2)..today.end_of_month, this_year: today.all_year
+  }
+  scale = @category_data.flat_map { |item| [item[:current], item[:previous]] }.max.to_f
+  difference = lambda do |current, previous|
+    change = current - previous
+    if previous.zero? then t("spending_report.new_category")
+    elsif change.round(2).zero? then t("spending_report.same")
+    else t("spending_report.#{change.positive? ? "more" : "less"}", amount: dashboard_currency(change.abs))
+    end
+  end
+  share = ->(amount, total) { t("spending_report.share", percent: number_with_precision(total.zero? ? 0 : amount / total * 100, precision: 0)) }
+%>
 <header class="page-header">
   <div>
-    <p class="eyebrow"><%= t("spending_report.eyebrow", default: "HARCAMA ANALİZİ") %></p>
-    <h1><%= t("spending_report.title", default: "Kategori Harcama Raporu") %></h1>
-    <p class="page-subtitle"><%= t("spending_report.subtitle", default: "Harcamalarınızı kategori bazında inceleyin ve dönemleri karşılaştırın.") %></p>
+    <h1><%= t("spending_report.title") %></h1>
+    <p class="page-subtitle"><%= t("spending_report.subtitle") %></p>
   </div>
 </header>
+<%= render "personal_finance/budgets/missing_rates" %>
 
-<section class="panel report-filter-panel" aria-label="<%= t('spending_report.period_aria', default: 'Rapor dönemi seçimi') %>">
-  <%= form_with url: finance_spending_report_path, method: :get, class: "report-date-form" do %>
-    <div class="filter-field">
-      <%= label_tag :from, t("spending_report.from", default: "Başlangıç") %>
-      <%= date_field_tag :from, @from, class: "filter-input", max: @to %>
-    </div>
-    <div class="filter-field">
-      <%= label_tag :to, t("spending_report.to", default: "Bitiş") %>
-      <%= date_field_tag :to, @to, class: "filter-input", min: @from %>
-    </div>
-    <div class="filter-actions-col">
-      <span class="filter-actions-label" aria-hidden="true">&nbsp;</span>
-      <div class="filter-actions">
-        <%= submit_tag t("spending_report.apply", default: "Raporu Güncelle"), class: "button button-primary filter-submit-btn" %>
-        <%= link_to t("spending_report.this_month", default: "Bu Ay"), finance_spending_report_path, class: "button button-secondary filter-month-btn" %>
-      </div>
-    </div>
+<section class="panel stack" aria-label="<%= t("spending_report.period_aria") %>">
+  <nav class="cluster" aria-label="<%= t("spending_report.presets") %>">
+    <% presets.each do |key, range| %>
+      <% active = @from == range.begin && @to == range.end %>
+      <%= link_to t("spending_report.#{key}"), finance_spending_report_path(from: range.begin, to: range.end), class: ["button button-sm", ("button-secondary" unless active)], "aria-current": ("true" if active) %>
+    <% end %>
+  </nav>
+  <%= form_with url: finance_spending_report_path, method: :get, class: "inline-form" do |form| %>
+    <div class="form-group"><%= form.label :from, t("spending_report.from") %><%= form.date_field :from, value: @from, required: true %></div>
+    <div class="form-group"><%= form.label :to, t("spending_report.to") %><%= form.date_field :to, value: @to, required: true %></div>
+    <%= form.submit t("spending_report.apply"), name: nil, class: "button button-primary" %>
   <% end %>
 </section>
 
-<section class="finance-cards report-metrics" aria-label="<%= t('spending_report.summary_aria', default: 'Harcama özeti') %>">
-  <article class="metric-card">
-    <div class="metric-card-top"><span class="metric-label"><%= t("spending_report.current", default: "Seçili Dönem") %></span><div class="metric-badge-icon icon-expense-badge"><%= finance_svg_icon("expense") %></div></div>
-    <strong class="value-negative"><%= dashboard_currency @total_spending %></strong>
-    <span class="metric-note"><%= l(@from) %> – <%= l(@to) %></span>
-  </article>
-  <article class="metric-card">
-    <div class="metric-card-top"><span class="metric-label"><%= t("spending_report.previous", default: "Önceki Dönem") %></span><div class="metric-badge-icon icon-budget-badge"><%= finance_svg_icon("chart") %></div></div>
-    <strong><%= dashboard_currency @previous_total_spending %></strong>
-    <span class="metric-note"><%= l(@previous_from) %> – <%= l(@previous_to) %></span>
-  </article>
-  <article class="metric-card">
-    <div class="metric-card-top"><span class="metric-label"><%= t("spending_report.change", default: "Dönem Değişimi") %></span><div class="metric-badge-icon <%= @comparison_change.positive? ? 'icon-expense-badge' : 'icon-income-badge' %>"><%= finance_svg_icon(@comparison_change.positive? ? "expense" : "income") %></div></div>
-    <strong class="<%= @comparison_change.positive? ? 'value-negative' : 'value-positive' %>"><%= @comparison_change.positive? ? '+' : '' %><%= dashboard_currency @comparison_change %></strong>
-    <span class="metric-note"><%= @previous_total_spending.positive? ? number_to_percentage((@comparison_change / @previous_total_spending) * 100, precision: 1) : t('spending_report.no_comparison', default: 'Karşılaştırılacak önceki harcama yok') %></span>
-  </article>
-</section>
-
 <% if @category_data.any? %>
-  <% chart_data = @category_data.map { |item| item.slice(:id, :name, :color, :current, :previous, :children) } %>
-  <section class="spending-report-grid">
-    <article class="panel spending-donut-panel">
-      <div class="panel-header"><div><h2><%= t("spending_report.distribution", default: "Kategori Dağılımı") %></h2><p><%= t("spending_report.distribution_note", default: "Bir kategoriyi seçerek alt kategorilerini görüntüleyin.") %></p></div></div>
-      <figure class="spending-chart-figure">
-        <div class="spending-chart-container"><canvas id="spending-donut-chart" tabindex="0" role="img" aria-label="<%= t('spending_report.donut_aria', default: 'Kategori bazında harcama dağılımı') %>"></canvas></div>
-        <figcaption class="chart-caption"><%= t("spending_report.chart_caption", default: "Her dilim seçili dönemdeki kategori harcamasını gösterir.") %></figcaption>
-      </figure>
-      <div class="spending-chart-legend" id="spending-chart-legend" aria-label="<%= t('spending_report.legend_aria', default: 'Kategori grafiği açıklaması') %>"></div>
-    </article>
-
-    <article class="panel spending-breakdown-panel">
-      <div class="panel-header"><div><h2><%= t("spending_report.top_five", default: "En Çok Harcama Yapılan 5 Kategori") %></h2><p><%= t("spending_report.comparison_note", default: "Seçili dönem ve önceki eşit uzunluktaki dönem") %></p></div></div>
-      <ol class="top-category-list">
-        <% @top_categories.each do |item| %>
-          <% percentage = @total_spending.positive? ? (item[:current] / @total_spending * 100) : 0 %>
-          <li><button type="button" class="top-category-button" data-spending-category-id="<%= item[:id] %>" aria-pressed="false"><span class="category-color-dot" style="background-color: <%= item[:color] %>;"></span><span class="top-category-name"><%= item[:name] %></span><span class="top-category-amount"><%= dashboard_currency item[:current] %><small>%<%= number_with_precision(percentage, precision: 1) %></small></span></button></li>
+  <section class="panel" aria-label="<%= t("spending_report.summary_aria") %>">
+    <div class="stat-row">
+      <div class="stat"><span class="stat-label"><%= t("spending_report.current") %></span><strong class="stat-value lead-figure"><%= dashboard_currency @total_spending %></strong><span class="text-muted num"><%= l(@from, format: "%-d %b %Y") %> – <%= l(@to, format: "%-d %b %Y") %></span></div>
+      <div class="stat"><span class="stat-label"><%= t("spending_report.previous") %></span><strong class="stat-value"><%= dashboard_currency @previous_total_spending %></strong><span class="text-muted num"><%= l(@previous_from, format: "%-d %b %Y") %> – <%= l(@previous_to, format: "%-d %b %Y") %></span></div>
+      <div class="stat">
+        <span class="stat-label"><%= t("spending_report.change") %></span>
+        <% if @previous_total_spending.positive? %>
+          <strong class="stat-value <%= "value-negative" if @comparison_change.positive? %>"><%= difference.(@total_spending, @previous_total_spending) %></strong>
+          <span class="text-muted num"><%= t("spending_report.percent", percent: (@comparison_change.abs / @previous_total_spending * 100).round) %></span>
+        <% else %>
+          <strong class="stat-value">–</strong><span class="text-muted"><%= t("spending_report.no_comparison") %></span>
         <% end %>
-      </ol>
-    </article>
+      </div>
+    </div>
+    <% if today >= @from && today < @to %><p class="text-muted report-note"><%= t("spending_report.unfinished") %></p><% end %>
   </section>
 
-  <section class="panel subcategory-panel" id="subcategory-breakdown" aria-live="polite">
-    <div class="panel-header"><div><h2 id="subcategory-title"><%= t("spending_report.select_category", default: "Bir kategori seçin") %></h2><p id="subcategory-description"><%= t("spending_report.select_category_note", default: "Alt kategori dağılımını görmek için grafik dilimlerinden veya listeden bir kategori seçin.") %></p></div></div>
-    <div id="subcategory-content" class="subcategory-empty"><%= t("spending_report.select_category_note", default: "Alt kategori dağılımını görmek için grafik dilimlerinden veya listeden bir kategori seçin.") %></div>
+  <section class="panel">
+    <div class="panel-header"><div><h2><%= t("spending_report.ranking") %></h2><p><%= t("spending_report.ranking_note") %></p></div></div>
+    <ol class="list ranking" id="spending-ranking">
+      <% @category_data.each do |item| %>
+        <% current, previous = [item[:current], item[:previous]].map { |amount| (amount / scale * 100).round(1) } %>
+        <li class="cat-bar-row">
+          <div class="split">
+            <span class="cluster"><%= color_dot item[:color] %><strong><%= item[:name] %></strong></span>
+            <strong class="num"><%= dashboard_currency item[:current] %></strong>
+          </div>
+          <svg class="rank-bar" width="100%" height="12" role="img" aria-label="<%= t("spending_report.bar_label", name: item[:name], current: dashboard_currency(item[:current]), previous: dashboard_currency(item[:previous])) %>">
+            <rect class="rank-track" width="100%" height="8" y="2" rx="4"/>
+            <rect class="rank-current" width="<%= current %>%" height="8" y="2" rx="4"/>
+            <% if item[:previous].positive? %><line class="rank-previous" x1="<%= previous.clamp(0.3, 99.7) %>%" x2="<%= previous.clamp(0.3, 99.7) %>%" y1="0" y2="12"/><% end %>
+          </svg>
+          <div class="split text-muted num">
+            <span><%= share.(item[:current], @total_spending) %></span>
+            <span><%= difference.(item[:current], item[:previous]) %></span>
+          </div>
+          <% if item[:children].any? || item[:id] != "uncategorized" %>
+            <div class="split rank-more">
+              <% if item[:children].any? %>
+                <details>
+                  <summary class="text-link"><%= t("spending_report.subcategories") %></summary>
+                  <dl class="figure-list num">
+                    <% item[:children].sort_by { |child| -child[:amount] }.each do |child| %>
+                      <div><dt class="cluster"><%= color_dot child[:color] %><%= child[:name] %></dt><dd><%= dashboard_currency child[:amount] %></dd></div>
+                    <% end %>
+                    <% direct = item[:current] - item[:children].sum { |child| child[:amount] } %>
+                    <% if direct.round(2).positive? %><div><dt><%= t("spending_report.direct") %></dt><dd><%= dashboard_currency direct %></dd></div><% end %>
+                  </dl>
+                </details>
+              <% end %>
+              <% if item[:id] != "uncategorized" && item[:current].positive? %>
+                <%= link_to t("spending_report.see_transactions"), finance_transactions_path(kind: "expense", category_id: [item[:id]], from: @from, to: @to), class: "text-link", "aria-label": "#{t("spending_report.see_transactions")}: #{item[:name]}" %>
+              <% end %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ol>
   </section>
-
-  <table class="visually-hidden" id="spending-report-data-table"><caption><%= t("spending_report.table_caption", default: "Kategori bazında dönem harcamaları") %></caption><thead><tr><th scope="col"><%= t("spending_report.category", default: "Kategori") %></th><th scope="col"><%= t("spending_report.current", default: "Seçili Dönem") %></th><th scope="col"><%= t("spending_report.previous", default: "Önceki Dönem") %></th></tr></thead><tbody><% @category_data.each do |item| %><tr><th scope="row"><%= item[:name] %></th><td><%= dashboard_currency item[:current] %></td><td><%= dashboard_currency item[:previous] %></td></tr><% end %></tbody></table>
-  <script type="application/json" id="spending-report-data"><%= raw chart_data.to_json %></script>
 <% else %>
-  <section class="panel empty-state"><p><%= t("spending_report.empty", default: "Bu dönem için kategorilendirilmiş bir harcama bulunmuyor.") %></p><%= link_to t("spending_report.add_transaction", default: "Harcama Ekle"), new_finance_transaction_path, class: "button button-primary button-sm" %></section>
+  <section class="panel empty-state"><p><%= t("spending_report.empty") %></p><%= link_to t("spending_report.add_transaction"), new_finance_transaction_path, class: "button button-secondary", data: {quick_add_open: true} if current_panel_user.can_manage_finances? %></section>
 <% end %>

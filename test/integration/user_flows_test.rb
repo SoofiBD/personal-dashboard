@@ -50,10 +50,13 @@ class UserFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     get users_path
     assert_redirected_to finance_root_path
+    get finance_root_path
+    assert_select ".tabbar [data-quick-add-open]", count: 1
 
     sign_in_as(viewer)
     get finance_accounts_path
     assert_response :success
+    assert_select "[data-quick-add-open]", count: 0
     get users_path
     assert_redirected_to finance_root_path
   end
@@ -79,14 +82,13 @@ class UserFlowsTest < ActionDispatch::IntegrationTest
     post finance_onboarding_path, params: {
       currency: "TRY",
       accounts: [{name: "Main account", kind: "bank", opening_balance: "1000"}],
-      categories: [{name: "Food", kind: "expense", color: "#3B82F6", icon: "cart", enabled: "1"}],
       planned_income: "10000",
-      allocations: {"Food" => "3000"}
+      allocations: {"Market & Yemek" => "3000"}
     }
     assert_redirected_to finance_root_path
 
     account = @owner.financial_accounts.find_by!(name: "Main account")
-    category = @owner.finance_categories.find_by!(name: "Food")
+    category = @owner.finance_categories.find_by!(name: "Market & Yemek")
     budget = @owner.finance_budget_periods.find_by!(starts_on: Date.current.beginning_of_month)
     assert_equal 3000, budget.allocations.find_by!(category: category).planned_amount.to_i
 

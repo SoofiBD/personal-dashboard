@@ -1,0 +1,75 @@
+# Our own validation messages; Rails ships the common English ones.
+en:
+  errors:
+    messages:
+      same_currency: "must differ from base currency"
+      different_kind: "must have the same type"
+      nested_too_deep: "cannot be nested more than one level"
+      in_use: "cannot be changed while the category is in use"
+      exceeds_balance: "cannot exceed the remaining debt balance"
+      not_month_end: "must be the end of the same month"
+      before_start: "must be on or after the start date"
+      goal_needs_savings_transfer: "Goal contributions require a transfer to a savings account"
+      differs_from_transfer: "must match the linked transfer"
+      missing_rate: "There is no exchange rate for %{currency}; add one first"
+      password_too_short: "must be at least 16 characters"
+      password_too_long: "must not exceed 72 bytes"
+      pdf_too_large: "must be 25 MB or smaller"
+      too_large_to_review: "is too large to review safely"
+  attributes:
+    account: Account
+    allocation_data: Allocation data
+    amount: Amount
+    base_currency: Base currency
+    category: Category
+    color: Color
+    contributed_on: Contribution date
+    currency: Currency
+    difficulty: Difficulty
+    down_payment: Down payment
+    ends_on: End
+    estimated_minutes: Estimated minutes
+    file: File
+    filename: File name
+    interest_rate: Interest rate
+    item: Item
+    kind: Type
+    last_used_on: Last used
+    linked_transaction: Linked transaction
+    minutes: Minutes
+    monthly_contribution: Monthly contribution
+    monthly_cost: Monthly cost
+    monthly_payment: Monthly payment
+    name: Name
+    next_payment_on: Next payment
+    note: Note
+    notes: Notes
+    occurred_on: Date
+    opening_balance: Opening balance
+    paid_on: Payment date
+    parent: Parent category
+    payload: Content
+    planned_amount: Planned amount
+    planned_income: Planned income
+    position: Position
+    price: Price
+    quote_currency: Quote currency
+    rate: Rate
+    recurrence_count: Recurrence count
+    recurrence_end_date: End date
+    recurring_rule: Recurring rule
+    remaining_amount: Remaining amount
+    remaining_installments: Remaining installments
+    renewal_on: Renewal date
+    savings_goal: Savings goal
+    source_csv: CSV file
+    source_pdf: PDF file
+    starting_amount: Starting amount
+    starts_on: Start
+    status: Status
+    target_amount: Target amount
+    target_date: Target date
+    title: Title
+    total_amount: Total amount
+    transfer_direction: Transfer direction
+    user: User

@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class PersonalFinance::PdfToolsControllerTest < PersonalFinance::IntegrationTest
   setup do
@@ -6,23 +7,26 @@ class PersonalFinance::PdfToolsControllerTest < PersonalFinance::IntegrationTest
   end
 
   test "renders the dashboard-native PDF tools page" do
-    get finance_pdf_tools_path
+    with_stirling("200", '{"status":"UP"}') { get finance_pdf_tools_path }
 
     assert_response :success
-    assert_select "h1", text: "PDF Çalışma Alanı"
-    assert_select ".pdf-tools-hero .pdf-tools-status", text: /Hazır|Bekleniyor/
-    assert_select "a[href='/pdf-editor/add-text']", text: "Aracı aç"
-    assert_select "a[href='/pdf-editor/merge-pdfs']", text: "Aracı aç"
-    assert_select "a[href='/pdf-editor/compress-pdf']", text: "Aracı aç"
-    assert_select "a[href='/pdf-editor/sign']", text: "Aracı aç"
+    assert_select "h1", text: "PDF araçları"
+    %w[add-text merge-pdfs compress-pdf ocr-pdf sign].each { |tool| assert_select "a[href='/pdf-editor/#{tool}']" }
+  end
+
+  test "hides the tool links while the PDF service is down" do
+    Net::HTTP.stub(:start, ->(*, **) { raise Errno::ECONNREFUSED }) { get finance_pdf_tools_path }
+
+    assert_response :success
+    assert_select "a[href^='/pdf-editor']", count: 0
+    assert_select "[role=status]", text: /yanıt vermiyor/
   end
 
   test "renders the PDF tools page in English" do
     get finance_pdf_tools_path(locale: :en)
 
     assert_response :success
-    assert_select "h1", text: "PDF Workspace"
-    assert_select ".pdf-tools-hero .pdf-tools-status", text: /Ready|Waiting/
+    assert_select "h1", text: "PDF tools"
   end
 
   test "opens the PDF workspace before finance onboarding is complete" do
@@ -31,6 +35,15 @@ class PersonalFinance::PdfToolsControllerTest < PersonalFinance::IntegrationTest
     get finance_pdf_tools_path
 
     assert_response :success
-    assert_select "h1", text: "PDF Çalışma Alanı"
+    assert_select "h1", text: "PDF araçları"
+  end
+
+  private
+
+  def with_stirling(code, body, &block)
+    response = Net::HTTPOK.new("1.1", code, "OK")
+    response.instance_variable_set(:@read, true)
+    response.body = body
+    Net::HTTP.stub(:start, ->(*, **) { response }, &block)
   end
 end

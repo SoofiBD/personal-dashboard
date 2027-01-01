@@ -1,4 +1,29 @@
-<header class="page-header"><div><p class="eyebrow"><%= t("import.preview_eyebrow") %></p><h1><%= t("import.preview_title") %></h1><p class="page-subtitle"><%= t("import.preview_subtitle") %></p></div></header>
-<section class="panel yearly-table-panel import-preview"><div class="yearly-table-wrapper"><table class="yearly-table"><thead><tr><th><%= t("import.row") %></th><th><%= t("import.field_date") %></th><th><%= t("import.field_type") %></th><th><%= t("import.field_amount") %></th><th><%= t("import.field_category") %></th><th><%= t("import.field_note") %></th><th><%= t("import.status") %></th></tr></thead><tbody><% @preview_rows.each do |row| %><tr><td><%= row["line"] %></td><td><%= row["date"] %></td><td><%= row["kind"] %></td><td><%= row["amount"] %></td><td><%= row["category"] %></td><td><%= row["note"] %></td><td><span class="import-status is-<%= row["status"] %>"><%= row["error"].presence || (row["status"] == "ready" ? t("import.status_ready") : t("import.status_duplicate")) %></span></td></tr><% end %></tbody></table></div>
-  <div class="form-actions"><%= button_to t("import.confirm_import"), confirm_import_finance_transactions_path(import_id: @transaction_import.id), method: :post, class: "button button-primary" %><%= link_to t("import.back_to_mapping"), import_finance_transactions_path, class: "button button-secondary" %></div>
+<% ready, rest = @preview_rows.partition { |row| row["status"] == "ready" } %>
+<% duplicates, failed = rest.partition { |row| row["status"] == "duplicate" } %>
+<header class="page-header"><div><h1><%= t("import.title") %></h1><p class="page-subtitle"><%= t("import.check_subtitle", account: @transaction_import.account.name) %></p></div></header>
+<%= render "import_steps", current: 3 %>
+
+<section class="panel stack">
+  <div class="stat-row import-counts">
+    <div class="stat"><span class="stat-label"><%= t("import.ready") %></span><strong class="stat-value"><%= ready.size %></strong></div>
+    <div class="stat"><span class="stat-label"><%= t("import.duplicates") %></span><strong class="stat-value"><%= duplicates.size %></strong></div>
+    <div class="stat"><span class="stat-label"><%= t("import.failed") %></span><strong class="stat-value <%= "value-negative" if failed.any? %>"><%= failed.size %></strong></div>
+  </div>
+  <div class="form-actions">
+    <% if ready.any? %>
+      <%= button_to t("import.confirm", count: ready.size), confirm_import_finance_transactions_path, params: {import_id: @transaction_import.id}, class: "button button-primary" %>
+    <% else %>
+      <p class="text-muted"><%= t("import.nothing_ready") %></p>
+    <% end %>
+    <%= link_to t("import.upload_different"), import_finance_transactions_path, class: "button button-ghost" %>
+  </div>
+  <details <%= "open" if ready.empty? %>><summary class="text-link"><%= t("import.change_mapping") %></summary><div class="form-panel import-remap"><%= render "import_mapping", submit: t("import.check_again") %></div></details>
 </section>
+
+<% {failed: failed, duplicates: duplicates, ready: ready}.each do |name, rows| %>
+  <% next if rows.empty? %>
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("import.#{name}") %> (<%= rows.size %>)</h2><p><%= t("import.#{name}_hint") %></p></div>
+    <%= render "import_rows", rows: rows, account: @transaction_import.account %>
+  </section>
+<% end %>

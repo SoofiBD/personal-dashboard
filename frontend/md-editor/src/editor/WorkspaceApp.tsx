@@ -8,6 +8,7 @@ export type ViewMode = "split" | "editor" | "preview";
 
 export interface WorkspaceAppProps {
   initialContent: string;
+  labels: Record<string, string>;
   assetMap?: Record<string, string>;
   aiConfig?: AiConfig | null;
   initialMode?: ViewMode;
@@ -15,7 +16,7 @@ export interface WorkspaceAppProps {
   contentApiRef?: (api: { getContent: () => string; setContent: (c: string) => void }) => void;
 }
 
-export function WorkspaceApp({ initialContent, assetMap, aiConfig, initialMode, onContent, contentApiRef }: WorkspaceAppProps) {
+export function WorkspaceApp({ initialContent, labels, assetMap, aiConfig, initialMode, onContent, contentApiRef }: WorkspaceAppProps) {
   void aiConfig; // passive until the user wires a small model later
   const [content, setContent] = useState(initialContent);
   const [mode, setMode] = useState<ViewMode>(initialMode ?? "split");
@@ -35,17 +36,18 @@ export function WorkspaceApp({ initialContent, assetMap, aiConfig, initialMode, 
 
   return (
     <div className={`mde-workspace mde-mode-${mode}`}>
-      <div className="mde-viewbar" role="group" aria-label="View">
+      <div className="mde-viewbar" role="group" aria-label={labels.view}>
         {(["split", "editor", "preview"] as ViewMode[]).map((m) => (
-          <button key={m} type="button" className={m === mode ? "is-active" : ""} onClick={() => applyMode(m)}>
-            {m === "split" ? "Split" : m === "editor" ? "Editor" : "Preview"}
+          <button key={m} type="button" className={m === mode ? "is-active" : ""} aria-pressed={m === mode} onClick={() => applyMode(m)}>
+            {labels[m]}
           </button>
         ))}
       </div>
       <div className="mde-grid">
         {(mode === "split" || mode === "editor") && (
           <EditorPane
-            initialContent={initialContent}
+            initialContent={content} // the pane unmounts in preview mode, so it must restart from the edits
+            labels={labels}
             onChange={handleContent}
             onScrollFraction={(f) => syncRef.current.notify("code", f)}
             registerScroller={(s) => syncRef.current.register("code", s)}

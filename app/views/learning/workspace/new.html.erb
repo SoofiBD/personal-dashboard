@@ -1,1 +1,5 @@
-<div class="learning-shell"><%= render "header" %><section class="learning-panel"><h2><%= t("learning.new") %></h2><%= render "form" %></section></div>
+<header class="page-header">
+  <h1><%= t("learning.new") %></h1>
+  <div class="page-actions"><%= link_to t("learning.back"), learning_root_path, class: "button button-ghost" %></div>
+</header>
+<div class="form-panel"><%= render "form", submit: t("learning.create"), primary: true %></div>

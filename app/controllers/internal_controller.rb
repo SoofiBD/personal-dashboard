@@ -19,6 +19,6 @@ class InternalController < ApplicationController
 
     original = request.headers["X-Forwarded-Uri"].to_s
     session[:return_to] = (original.start_with?("/pdf-editor") && original.bytesize <= 2048) ? original : "/pdf-editor/"
-    redirect_to new_session_path, alert: "Devam etmek için giriş yapın."
+    redirect_to new_session_path, alert: t("backend.sessions.sign_in_required")
   end
 end

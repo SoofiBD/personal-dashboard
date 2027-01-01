@@ -1,12 +1,86 @@
-<div class="learning-shell"><%= render "header" %>
-<section class="learning-stats" aria-label="<%= t('learning.roadmap') %>">
-<% {total: @all.size, completed: @all.count { |i| i.status == "completed" }, due: @due.size, weekly: @minutes}.each do |key, value| %><article class="learning-panel"><span><%= t("learning.#{key}") %></span><strong><%= value %></strong></article><% end %>
+<header class="page-header">
+  <div>
+    <h1><%= t("learning.title") %></h1>
+    <p class="page-subtitle"><%= t("learning.subtitle") %></p>
+  </div>
+  <div class="page-actions">
+    <%= link_to t("learning.library"), learning_library_path, class: "button button-ghost" %>
+    <%= link_to t("learning.new"), new_learning_item_path, class: "button button-secondary" %>
+  </div>
+</header>
+
+<section class="panel learning-next" aria-labelledby="learning-next-title">
+  <% if @next %>
+    <div>
+      <p id="learning-next-title" class="stat-label"><%= t("learning.next") %></p>
+      <h2><%= @next.display_title %></h2>
+      <p class="list-meta">
+        <span><%= @next.estimated_minutes %> <%= t("learning.minute") %></span>
+        <span><%= t("learning.statuses.#{@next.status}") %></span>
+        <% if @next.review_on %><span><%= t("learning.review_short", date: l(@next.review_on)) %></span><% end %>
+      </p>
+    </div>
+    <%= link_to t("learning.start"), learning_item_path(@next), class: "button button-primary" %>
+  <% elsif @all.empty? %>
+    <div>
+      <h2 id="learning-next-title"><%= t("learning.empty") %></h2>
+      <p class="text-muted"><%= t("learning.empty_hint") %></p>
+    </div>
+    <%= button_to t("learning.starter"), learning_items_path, params: {starter: "1"}, class: "button button-primary" %>
+  <% else %>
+    <div>
+      <h2 id="learning-next-title"><%= t("learning.next") %></h2>
+      <p class="text-muted"><%= t("learning.caught_up") %></p>
+    </div>
+    <%= link_to t("learning.library"), learning_library_path, class: "button button-primary" %>
+  <% end %>
 </section>
-<section class="learning-panel learning-next"><h2><%= t("learning.next") %></h2><p><%= t("learning.next_hint") %></p><% if @next %><h3><%= link_to @next.display_title, learning_item_path(@next) %></h3><span><%= @next.estimated_minutes %> <%= t("learning.minute") %> · <%= t("learning.statuses.#{@next.status}") %></span><% else %><p><%= t("learning.caught_up") %></p><% end %></section>
-<% if @all.empty? %><section class="learning-panel"><h2><%= t("learning.empty") %></h2><p><%= t("learning.empty_hint") %></p><%= button_to t("learning.starter"), learning_items_path, params: {starter: "1"}, class: "btn btn-primary" %></section><% end %>
-<%= form_with url: learning_root_path, method: :get, class: "learning-filters" do |f| %>
-<div><%= f.label :q, t("learning.search") %><%= f.search_field :q, value: params[:q] %></div>
-<% {track: Learning::Item::TRACKS, status: Learning::Item::STATUSES}.each do |field, values| %><div><%= f.label field, t("learning.fields.#{field}") %><%= f.select field, values.map { |value| [t("learning.#{field == :track ? 'tracks' : 'statuses'}.#{value}"), value] }, {include_blank: t("learning.all"), selected: params[field]} %></div><% end %><%= f.submit t("learning.filter"), class: "btn btn-secondary" %><% end %>
-<section class="learning-grid"><% @items.each do |item| %><article class="learning-panel"><div class="learning-meta"><span><%= t("learning.tracks.#{item.track}") %></span><span><%= t("learning.statuses.#{item.status}") %></span></div><h2><%= link_to item.display_title, learning_item_path(item) %></h2><p><%= t("learning.kinds.#{item.kind}") %> · <%= item.estimated_minutes %> <%= t("learning.minute") %></p><label for="confidence-<%= item.id %>"><%= t("learning.fields.confidence") %>: <%= item.confidence %></label><progress id="confidence-<%= item.id %>" value="<%= item.confidence %>" max="5"><%= item.confidence %>/5</progress><% if item.target_on %><p><%= t("learning.fields.target_on") %>: <%= l(item.target_on) %></p><% end %><% if item.review_on %><p><%= t("learning.fields.review_on") %>: <%= l(item.review_on) %></p><% end %></article><% end %></section>
-<% if @items.empty? && @all.any? %><p><%= t("learning.no_results") %></p><% end %>
-<section class="learning-panel"><h2><%= t("learning.tips") %></h2><p><%= t("learning.tip_text") %></p><p><%= t("learning.ai_hint") %></p><%= link_to t("learning.export"), learning_export_path, class: "btn btn-secondary" %></section></div>
+
+<% if @all.any? %>
+  <% if @due.many? %>
+    <section class="panel" aria-labelledby="learning-due-title">
+      <div class="panel-header"><h2 id="learning-due-title"><%= t("learning.due_title") %></h2></div>
+      <ul class="list">
+        <% @due.drop(1).each do |item| %><%= render "item", item: item %><% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <section class="panel" aria-label="<%= t("learning.roadmap") %>">
+    <dl class="stat-row">
+      <div class="stat"><dt class="stat-label"><%= t("learning.weekly") %></dt><dd class="stat-value"><%= @minutes %></dd></div>
+      <div class="stat"><dt class="stat-label"><%= t("learning.due") %></dt><dd class="stat-value"><%= @due.size %></dd></div>
+      <div class="stat"><dt class="stat-label"><%= t("learning.progress") %></dt><dd class="stat-value"><%= @all.count { |item| item.status == "completed" } %> / <%= @all.size %></dd></div>
+    </dl>
+  </section>
+
+  <section class="panel stack" aria-labelledby="learning-roadmap-title">
+    <h2 id="learning-roadmap-title"><%= t("learning.roadmap") %></h2>
+    <%= form_with url: learning_root_path, method: :get, class: "filter-bar" do |f| %>
+      <div class="form-group"><%= f.label :q, t("learning.search") %><%= f.search_field :q, value: params[:q] %></div>
+      <% {track: Learning::Item::TRACKS, status: Learning::Item::STATUSES}.each do |field, values| %>
+        <div class="form-group">
+          <%= f.label field, t("learning.fields.#{field}") %>
+          <%= f.select field, values.map { |value| [t("learning.#{(field == :track) ? "tracks" : "statuses"}.#{value}"), value] }, {include_blank: t("learning.all"), selected: params[field]} %>
+        </div>
+      <% end %>
+      <%= f.button t("learning.filter"), name: nil, class: "button button-secondary" %>
+    <% end %>
+    <% if @items.any? %>
+      <ul class="list learning-list"><% @items.each do |item| %><%= render "item", item: item %><% end %></ul>
+    <% else %>
+      <div class="empty-state">
+        <p><%= t("learning.no_results") %></p>
+        <%= link_to t("learning.reset"), learning_root_path, class: "button button-secondary" %>
+      </div>
+    <% end %>
+  </section>
+<% end %>
+
+<section class="panel stack">
+  <h2><%= t("learning.tips") %></h2>
+  <p class="learning-tip"><%= t("learning.tip_text") %></p>
+  <% if @all.any? %>
+    <p class="field-hint"><%= link_to t("learning.export"), learning_export_path, class: "text-link" %>. <%= t("learning.ai_hint") %></p>
+  <% end %>
+</section>

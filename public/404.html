@@ -1,67 +1,31 @@
 <!DOCTYPE html>
-<html>
+<html lang="tr">
 <head>
-  <title>The page you were looking for doesn't exist (404)</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sayfa bulunamadı</title>
   <style>
-  .rails-default-error-page {
-    background-color: #EFEFEF;
-    color: #2E2F30;
-    text-align: center;
-    font-family: arial, sans-serif;
-    margin: 0;
-  }
-
-  .rails-default-error-page div.dialog {
-    width: 95%;
-    max-width: 33em;
-    margin: 4em auto 0;
-  }
-
-  .rails-default-error-page div.dialog > div {
-    border: 1px solid #CCC;
-    border-right-color: #999;
-    border-left-color: #999;
-    border-bottom-color: #BBB;
-    border-top: #B00100 solid 4px;
-    border-top-left-radius: 9px;
-    border-top-right-radius: 9px;
-    background-color: white;
-    padding: 7px 12% 0;
-    box-shadow: 0 3px 8px rgba(50, 50, 50, 0.17);
-  }
-
-  .rails-default-error-page h1 {
-    font-size: 100%;
-    color: #730E15;
-    line-height: 1.5em;
-  }
-
-  .rails-default-error-page div.dialog > p {
-    margin: 0 0 1em;
-    padding: 1em;
-    background-color: #F7F7F7;
-    border: 1px solid #CCC;
-    border-right-color: #999;
-    border-left-color: #999;
-    border-bottom-color: #999;
-    border-bottom-left-radius: 4px;
-    border-bottom-right-radius: 4px;
-    border-top-color: #DADADA;
-    color: #666;
-    box-shadow: 0 3px 8px rgba(50, 50, 50, 0.17);
-  }
+    :root { color-scheme: light dark; --bg: #EAF0F1; --ink: #12303A; --muted: #4A6670; --primary: #0B5563; --on-primary: #FFFFFF; --bar: #0B5563; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0D232A; --ink: #E6F0F2; --muted: #9DB7BF; --primary: #7CC7D6; --on-primary: #0D232A; --bar: #7CC7D6; } }
+    * { box-sizing: border-box; }
+    body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px 16px; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Red Hat Text", system-ui, sans-serif; }
+    main { width: min(100%, 30rem); }
+    svg { display: block; width: 132px; margin-bottom: 24px; }
+    h1 { margin: 0 0 8px; font: 700 1.75rem/1.2 "Red Hat Display", system-ui, sans-serif; letter-spacing: -0.015em; text-wrap: balance; }
+    p { margin: 0 0 16px; }
+    p[lang="en"] { color: var(--muted); }
+    a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-weight: 600; text-decoration: none; }
+    a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
   </style>
 </head>
-
-<body class="rails-default-error-page">
-  <!-- This file lives in public/404.html -->
-  <div class="dialog">
-    <div>
-      <h1>The page you were looking for doesn't exist.</h1>
-      <p>You may have mistyped the address or the page may have moved.</p>
-    </div>
-    <p>If you are the application owner check the logs for more information.</p>
-  </div>
+<body>
+  <main>
+    <svg viewBox="0 0 132 44" aria-hidden="true"><g fill="var(--bar)"><rect x="0" y="26" width="12" height="16" rx="2"/><rect x="20" y="14" width="12" height="28" rx="2"/><rect x="40" y="32" width="12" height="10" rx="2"/><rect x="60" y="20" width="12" height="22" rx="2"/><rect x="100" y="28" width="12" height="14" rx="2" opacity=".4"/><rect x="120" y="22" width="12" height="20" rx="2" opacity=".4"/></g><rect x="80" y="4" width="12" height="38" rx="2" fill="#F2B705"/></svg>
+    <h1>Sayfa bulunamadı</h1>
+    <p>Adres yanlış yazılmış veya sayfa taşınmış olabilir.</p>
+    <p lang="en">This page does not exist. The address may be wrong or the page may have moved.</p>
+    <a href="/finance"><span>Genel bakışa dön / <span lang="en">Back to overview</span></span></a>
+  </main>
 </body>
 </html>

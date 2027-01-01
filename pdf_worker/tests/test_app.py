@@ -1,6 +1,7 @@
 import asyncio
 import io
 import os
+import unicodedata
 import zipfile
 import unittest
 import base64
@@ -266,3 +267,47 @@ class PdfWorkerTest(unittest.TestCase):
             convert_pdf(document)
 
         self.assertEqual(422, raised.exception.status_code)
+
+    def test_reports_why_a_pdf_cannot_be_read(self):
+        locked = fitz.open()
+        locked.new_page().insert_text((72, 100), "Secret")
+        locked = locked.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256, user_pw="user", owner_pw="owner")
+        scan = fitz.open()
+        scan.new_page().draw_rect(fitz.Rect(50, 50, 200, 200), fill=(0, 0, 0))
+        cases = {"not_pdf": b"plain text", "unreadable": b"%PDF-1.7 garbage", "encrypted": locked, "no_text": scan.tobytes()}
+        for code, payload in cases.items():
+            with self.subTest(code=code), self.assertRaises(HTTPException) as raised:
+                asyncio.run(convert(UploadFile(filename="a.pdf", file=io.BytesIO(payload)), "", "both", True, "high", True, True, True, True, True, True))
+            self.assertEqual((422, code), (raised.exception.status_code, raised.exception.detail))
+
+    def test_replaces_table_text_with_the_table_in_reading_order(self):
+        document = fitz.open()
+        page = document.new_page()
+        page.insert_text((72, 80), "Before the table")
+        for row in range(3):
+            for column in range(2):
+                cell = fitz.Rect(72 + column * 120, 120 + row * 30, 192 + column * 120, 150 + row * 30)
+                page.draw_rect(cell)
+                page.insert_text((cell.x0 + 8, cell.y0 + 20), f"cell{row}{column}")
+        page.insert_text((72, 260), "After the table")
+
+        result = convert_pdf(document, include_yaml_frontmatter=False)
+        markdown = result["markdown_content"]
+
+        self.assertEqual(1, markdown.count("cell11"))
+        self.assertIn("| cell10 | cell11 |", markdown)
+        self.assertLess(markdown.index("Before the table"), markdown.index("cell00"))
+        self.assertLess(markdown.index("cell21"), markdown.index("After the table"))
+        self.assertEqual(1, result["stats"]["tables_converted"])
+
+    def test_expands_typographic_ligatures(self):
+        with patch("app.extract_layout_text", return_value="\ufb01yat ve \ufb02ama"):
+            document = fitz.open()
+            document.new_page()
+            self.assertEqual("fiyat ve flama", convert_pdf(document, include_yaml_frontmatter=False)["markdown_content"])
+
+    def test_keeps_turkish_letters_in_the_exported_filename(self):
+        decomposed = unicodedata.normalize("NFD", "Özgür Şirket çalışması.pdf")
+        response = export_zip(Export(markdown_content="# A", source_filename=decomposed, images=[]))
+        with zipfile.ZipFile(io.BytesIO(response.body)) as archive:
+            self.assertEqual(["Özgür-Şirket-çalışması.md"], archive.namelist())

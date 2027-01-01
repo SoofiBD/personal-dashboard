@@ -21,7 +21,12 @@ module PersonalFinance
         @filters[:tag_id].present?
 
       respond_to do |format|
-        format.html { @pagy, @transactions = pagy(:offset, transactions, limit: 25) }
+        format.html do
+          @pagy, @transactions = pagy(:offset, transactions, limit: 25)
+          @day_totals = day_totals(transactions, @transactions.map(&:occurred_on).uniq)
+          # Saving or deleting returns here. Sessions live in a cookie, so a very long search is not kept.
+          session[:transactions_path] = request.fullpath if request.fullpath.bytesize <= 1000
+        end
         format.csv do
           response.headers["Content-Disposition"] = %(attachment; filename="#{transactions_csv_filename(transactions)}")
           response.content_type = "text/csv; charset=utf-8"
@@ -35,7 +40,7 @@ module PersonalFinance
     end
 
     def category_suggestion
-      render json: {category_id: CategorySuggester.call(current_panel_user, params[:note])}
+      render json: {category_id: CategorySuggester.call(current_panel_user, params[:note], kind: params[:kind])}
     end
 
     def import
@@ -49,15 +54,15 @@ module PersonalFinance
       @accounts = owned(Account).where(is_active: true).order(:name)
 
       if upload.blank?
-        @transaction_import.errors.add(:base, "Choose a CSV file to upload.")
+        @transaction_import.errors.add(:base, I18n.t("backend.personal_finance.csv_import.no_file"))
         return render :import, status: :unprocessable_entity
       end
       if upload.size > 2.megabytes
-        @transaction_import.errors.add(:base, "CSV files must be 2 MB or smaller.")
+        @transaction_import.errors.add(:base, I18n.t("backend.personal_finance.csv_import.file_too_large"))
         return render :import, status: :unprocessable_entity
       end
 
-      @transaction_import.source_csv = upload.read.encode("UTF-8", invalid: :replace, undef: :replace, replace: "")
+      @transaction_import.source_csv = CsvTransactionImport.decode(upload.read)
       unless @transaction_import.save
         return render :import, status: :unprocessable_entity
       end
@@ -66,7 +71,7 @@ module PersonalFinance
       if @headers.empty?
         @transaction_import.destroy!
         @transaction_import = owned(TransactionImport).new
-        @transaction_import.errors.add(:base, "The CSV file needs a header row.")
+        @transaction_import.errors.add(:base, I18n.t("backend.personal_finance.csv_import.no_header"))
         return render :import, status: :unprocessable_entity
       end
       render :map_import
@@ -87,7 +92,7 @@ module PersonalFinance
     end
 
     def confirm_import
-      return redirect_to finance_transactions_path, alert: "This CSV import was already completed." if @transaction_import.imported?
+      return redirect_to finance_transactions_path, alert: I18n.t("backend.personal_finance.csv_import.already_completed") if @transaction_import.imported?
 
       CsvTransactionImport.new(@transaction_import).confirm!
       render :import_summary
@@ -106,17 +111,25 @@ module PersonalFinance
 
     def update
       if @transaction.transfer_group_id.present?
-        return redirect_to(finance_transactions_path, alert: "Paired transfers must be deleted and recreated to preserve both account balances.")
+        return redirect_to(finance_transactions_path, alert: I18n.t("backend.personal_finance.transfers.recreate"))
+      end
+
+      if transaction_params[:kind] == "transfer" && !@transaction.transfer?
+        @transaction.errors.add(:base, I18n.t("backend.personal_finance.transfers.recreate"))
+        return render :edit, status: :unprocessable_entity
       end
 
       @transaction.assign_attributes(transaction_params)
+      @transaction.savings_goal_id = savings_goal_id
       save_or_render
     end
 
     def destroy
-      Transaction.where(user: current_panel_user, transfer_group_id: @transaction.transfer_group_id).destroy_all if @transaction.transfer_group_id.present?
-      @transaction.destroy! unless @transaction.destroyed?
-      redirect_to finance_transactions_path, notice: t("transactions.flash.deleted", default: "Transaction deleted.")
+      group_id = @transaction.transfer_group_id
+      ActiveRecord::Base.transaction do
+        (group_id ? owned(Transaction).where(transfer_group_id: group_id) : [@transaction]).each(&:destroy!)
+      end
+      redirect_to transactions_list_path, notice: t("transactions.flash.deleted", default: "Transaction deleted.")
     end
 
     private
@@ -125,12 +138,23 @@ module PersonalFinance
       @transaction = owned(Transaction).find(params[:id])
     end
 
+    def transactions_list_path
+      session[:transactions_path] || finance_transactions_path
+    end
+
+    # Income minus expenses per day for the whole filtered list, because a day can continue on the next page.
+    def day_totals(transactions, dates)
+      ids = transactions.unscope(:includes, :order).select(:id)
+      totals = Transaction.where(id: ids, occurred_on: dates, kind: %w[income expense]).group(:occurred_on, :kind).converted_sum
+      dates.index_with { |date| totals.fetch([date, "income"], 0) - totals.fetch([date, "expense"], 0) }
+    end
+
     def set_transaction_import
       @transaction_import = owned(TransactionImport).find(params[:import_id])
     end
 
     def csv_headers(source)
-      CSV.parse(source.delete_prefix("\uFEFF"), headers: true).headers.compact
+      CsvTransactionImport.parse(source).headers.compact
     rescue CSV::MalformedCSVError
       []
     end
@@ -215,17 +239,19 @@ module PersonalFinance
     end
 
     def create_transfer
-      raise TransferRecorder::Error, "Select a destination account for the transfer" if transfer_account_id.blank?
+      raise TransferRecorder::Error, I18n.t("backend.personal_finance.transfers.no_destination") if transfer_account_id.blank?
 
       source = owned(Account).find(transaction_params[:financial_account_id])
       destination = owned(Account).find(transfer_account_id)
-      records = TransferRecorder.call(user: current_panel_user, source_account: source, destination_account: destination,
-        amount: transaction_params[:amount], occurred_on: transaction_params[:occurred_on], note: transaction_params[:note])
-      inbound = records.find(&:transfer_direction_inbound?)
-      sync_tags(records.first)
-      records.last.tags = records.first.tags
-      goal = create_goal_contribution(inbound)
-      SpendingNotificationGenerator.call(inbound, goal: goal)
+      ActiveRecord::Base.transaction do
+        records = TransferRecorder.call(user: current_panel_user, source_account: source, destination_account: destination,
+          amount: transaction_params[:amount], occurred_on: transaction_params[:occurred_on], note: transaction_params[:note])
+        inbound = records.find(&:transfer_direction_inbound?)
+        sync_tags(records.first)
+        records.last.tags = records.first.tags
+        goal = create_goal_contribution(inbound)
+        SpendingNotificationGenerator.call(inbound, goal: goal)
+      end
       redirect_to finance_transactions_path, notice: t("transactions.flash.saved", default: "Transaction saved.")
     rescue ActiveRecord::RecordInvalid, TransferRecorder::Error => error
       @transaction = owned(Transaction).new(transaction_params)
@@ -252,9 +278,12 @@ module PersonalFinance
         save_or_render
       end
     rescue ActiveRecord::RecordInvalid => error
-      source = error.record
+      render_errors(error.record)
+    end
+
+    def render_errors(source)
       source.errors.each { |error| @transaction.errors.add(error.attribute, error.message) } unless source.equal?(@transaction)
-      render :new, status: :unprocessable_entity
+      render((action_name == "update") ? :edit : :new, status: :unprocessable_entity)
     end
 
     def rule_attributes_for(transaction)
@@ -274,14 +303,15 @@ module PersonalFinance
     end
 
     def save_or_render
-      if @transaction.save
+      ActiveRecord::Base.transaction do
+        @transaction.save!
         sync_tags(@transaction)
-        goal = create_goal_contribution(@transaction)
+        goal = create_goal_contribution(@transaction) unless @transaction.goal_contribution
         SpendingNotificationGenerator.call(@transaction, goal: goal)
-        redirect_to(finance_transactions_path, notice: t("transactions.flash.saved", default: "Transaction saved."))
-      else
-        render((action_name == "update") ? :edit : :new, status: :unprocessable_entity)
       end
+      redirect_to((action_name == "update") ? transactions_list_path : finance_transactions_path, notice: t("transactions.flash.saved", default: "Transaction saved."))
+    rescue ActiveRecord::RecordInvalid => error
+      render_errors(error.record)
     end
 
     def sync_tags(transaction)
@@ -300,7 +330,7 @@ module PersonalFinance
       return if savings_goal_id.blank?
 
       goal = owned(SavingsGoal).find(savings_goal_id)
-      goal.contributions.create!(linked_transaction: transaction, amount: transaction.amount, contributed_on: transaction.occurred_on, note: transaction.note)
+      goal.contributions.create!(linked_transaction: transaction, amount: transaction.amount_in_user_currency, contributed_on: transaction.occurred_on, note: transaction.note)
       goal
     end
 

@@ -1,160 +1,134 @@
-<% assessment = @purchase_plan.assessment %>
-<% assum = assessment.assumptions %>
 <%
-  status_class = ->(s) { s == :comfortable ? "badge-status-comfortable" : (s == :plan ? "badge-status-plan" : "badge-status-defer") }
+  can_edit = current_panel_user.can_manage_finances?
+  currency = current_panel_user.currency
+  assumptions = @assessment.assumptions
+  best = @assessment.recommended
+  kind = ->(scenario) { scenario ? scenario[:key].to_s.sub(/_\d+\z/, "") : "defer" }
+  months = ->(scenario) { scenario ? scenario[:key].to_s[/\d+\z/].to_i : 0 }
+  badge = ->(status) { {comfortable: "is-good", defer: "is-bad"}[status] }
+  wait = @assessment.months_until_cash
+  reason = if best.nil?
+    "#{t("purchase_plans.reason.defer")} #{wait ? t("purchase_plans.reason.wait", count: wait) : t("purchase_plans.reason.no_surplus")}"
+  elsif best[:monthly_cost].positive?
+    t("purchase_plans.reason.installment", monthly: dashboard_currency(best[:monthly_cost]), free: dashboard_currency(best[:monthly_free_cash_after]))
+  else
+    t("purchase_plans.reason.cash", buffer: dashboard_currency(best[:safety_buffer]))
+  end
+  # finance.js fills the {placeholders} when the amounts are edited.
+  texts = {
+    verdict: %w[cash savings_goal defer].index_with { |key| t("purchase_plans.verdict.#{key}") }.merge("installment" => t("purchase_plans.verdict.installment", count: "{count}")),
+    reason: {
+      cash: t("purchase_plans.reason.cash", buffer: "{buffer}"), installment: t("purchase_plans.reason.installment", monthly: "{monthly}", free: "{free}"),
+      defer: t("purchase_plans.reason.defer"), no_surplus: t("purchase_plans.reason.no_surplus"),
+      wait_one: t("purchase_plans.reason.wait", count: 1), wait_other: t("purchase_plans.reason.wait.other", count: "{count}")
+    },
+    status: %w[comfortable plan defer].index_with { |status| t("purchase_plans.status_#{status}") },
+    uses_goal: t("purchase_plans.uses_goal", amount: "{amount}")
+  }
 %>
-
 <header class="page-header">
-  <div>
-    <p class="eyebrow"><%= t("purchase_plans.eyebrow", default: "FİNANSAL PLANLAMA") %></p>
-    <h1><%= @purchase_plan.name %></h1>
-    <p class="page-subtitle">
-      <%= t("purchase_plans.show_subtitle", default: "Farklı ödeme senaryolarını karşılaştırın ve satın alma kararınızı verin.") %>
-      <% if @purchase_plan.savings_goal.present? %>
-        · <%= t("purchase_plans.linked_goal", default: "Hedef:") %> <strong><%= @purchase_plan.savings_goal.name %></strong>
-      <% end %>
-    </p>
-  </div>
-  <div style="display: flex; gap: 0.5rem;">
-    <%= link_to edit_finance_purchase_plan_path(@purchase_plan), class: "button button-secondary" do %>
-      <%= finance_svg_icon("edit", class: "icon-sm") %>
-      <span><%= t("app.common.edit", default: "Düzenle") %></span>
-    <% end %>
-    <%= link_to finance_purchase_plans_path, class: "button button-secondary" do %>
-      <span><%= t("purchase_plans.back", default: "Planlara Dön") %></span>
-    <% end %>
-  </div>
+  <h1><%= @purchase_plan.name %></h1>
+  <% if can_edit %>
+    <div class="page-actions">
+      <%= link_to t("app.common.edit"), edit_finance_purchase_plan_path(@purchase_plan), class: "button button-secondary" %>
+      <%= button_to t("app.common.delete"), finance_purchase_plan_path(@purchase_plan), method: :delete, data: {confirm: t("purchase_plans.confirm_delete")}, class: "button button-danger" %>
+    </div>
+  <% end %>
 </header>
+<%= render "personal_finance/budgets/missing_rates" %>
 
-<div id="purchase-assessment"
-     data-monthly-free-cash="<%= assum[:monthly_free_cash] %>"
-     data-available-cash="<%= assum[:available_cash] %>"
-     data-monthly-expenses="<%= assum[:monthly_expenses] %>"
-     data-savings-goal-applied="<%= assessment.savings_goal_applied %>">
-
-  <!-- Editable Inputs -->
-  <section class="panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("purchase_plans.inputs_title", default: "Hesaplama Girdileri") %></h2>
-        <p><%= t("purchase_plans.inputs_desc", default: "Değerleri değiştirin, senaryolar anlık olarak güncellenir.") %></p>
-      </div>
-      <%= link_to t("purchase_plans.save_inputs", default: "Planı Güncelle"), edit_finance_purchase_plan_path(@purchase_plan), class: "text-link" %>
+<div class="plan-page" id="purchase-assessment"
+  data-monthly-free-cash="<%= assumptions[:monthly_free_cash] %>" data-available-cash="<%= assumptions[:available_cash] %>"
+  data-monthly-expenses="<%= assumptions[:monthly_expenses] %>" data-savings-goal-applied="<%= @assessment.savings_goal_applied %>" data-texts="<%= texts.to_json %>">
+  <section class="panel verdict <%= "is-defer" unless best %>" data-verdict>
+    <div aria-live="polite">
+      <h2 class="lead-figure" data-verdict-title><%= t("purchase_plans.verdict.#{kind.(best)}", count: months.(best)) %></h2>
+      <p data-verdict-reason><%= reason %></p>
     </div>
-    <div class="scenario-inputs">
+    <%= form_with model: @purchase_plan, scope: :purchase_plan, url: finance_purchase_plan_path(@purchase_plan), class: "inline-form" do |form| %>
       <div class="form-group">
-        <label for="input-price"><%= t("purchase_plans.price", default: "Toplam Fiyat") %></label>
-        <%= number_field_tag nil, @purchase_plan.price, step: 0.01, min: 0.01, id: "input-price", class: "scenario-input", data: { scenario_input: "price" } %>
+        <%= form.label :price, t("purchase_plans.price", currency: currency) %>
+        <%= form.number_field :price, value: amount_input_value(@purchase_plan.price), step: 0.01, min: 0.01, inputmode: "decimal", required: true, data: {scenario_input: "price"} %>
       </div>
       <div class="form-group">
-        <label for="input-down"><%= t("purchase_plans.down_payment", default: "Peşinat Tutarı") %></label>
-        <%= number_field_tag nil, @purchase_plan.down_payment, step: 0.01, min: 0, id: "input-down", class: "scenario-input", data: { scenario_input: "down_payment" } %>
+        <%= form.label :down_payment, t("purchase_plans.down_payment", currency: currency) %>
+        <%= form.number_field :down_payment, value: amount_input_value(@purchase_plan.down_payment), step: 0.01, min: 0, inputmode: "decimal", required: true, data: {scenario_input: "down_payment"} %>
       </div>
-      <div class="form-group">
-        <label for="input-monthly"><%= t("purchase_plans.monthly_cost", default: "Aylık Taksit (Referans)") %></label>
-        <%= number_field_tag nil, @purchase_plan.monthly_cost, step: 0.01, min: 0, id: "input-monthly", class: "scenario-input", data: { scenario_input: "monthly_cost" } %>
-      </div>
-    </div>
-  </section>
-
-  <!-- Scenario Comparison -->
-  <section class="panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("purchase_plans.scenarios_title", default: "Senaryo Karşılaştırması") %></h2>
-        <p><%= t("purchase_plans.scenarios_desc", default: "Peşin, taksit ve birikim hedefi kullanımı yan yana.") %></p>
-      </div>
-    </div>
-
-    <div class="scenario-grid">
-      <% assessment.scenarios.each do |sc| %>
-        <article class="scenario-card status-<%= sc[:status] %>" data-scenario="<%= sc[:key] %>" data-months="<%= sc[:key].to_s.match(/installment_(\d+)/) ? Regexp.last_match(1) : (sc[:key] == :cash ? 0 : 12) %>">
-          <div class="scenario-card-head">
-            <span class="scenario-label"><%= sc[:label] %></span>
-            <span class="badge-pill <%= status_class.call(sc[:status]) %> scenario-status"><%= t("purchase_plans.status_#{sc[:status]}", default: sc[:status].to_s.humanize) %></span>
-          </div>
-          <div class="scenario-figure">
-            <span class="scenario-figure-label"><%= t("purchase_plans.monthly_payment", default: "Aylık Ödeme") %></span>
-            <strong class="scenario-monthly" data-field="monthly_cost"><%= dashboard_currency sc[:monthly_cost] %></strong>
-          </div>
-          <div class="scenario-rows">
-            <div class="scenario-row">
-              <span><%= t("purchase_plans.down_payment_label", default: "Peşinat") %></span>
-              <strong data-field="down_payment"><%= dashboard_currency sc[:down_payment] %></strong>
-            </div>
-            <div class="scenario-row">
-              <span><%= t("purchase_plans.safety_buffer", default: "Sonraki Güvenlik Marjı") %></span>
-              <strong data-field="safety_buffer" class="<%= sc[:safety_buffer] < 0 ? 'value-negative' : 'value-positive' %>"><%= dashboard_currency sc[:safety_buffer] %></strong>
-            </div>
-            <div class="scenario-row">
-              <span><%= t("purchase_plans.free_cash_after", default: "Sonraki Aylık Boş Nakit") %></span>
-              <strong data-field="monthly_free_cash_after" class="<%= sc[:monthly_free_cash_after] < 0 ? 'value-negative' : 'value-positive' %>"><%= dashboard_currency sc[:monthly_free_cash_after] %></strong>
-            </div>
-          </div>
-          <% if sc[:affects_goal] %>
-            <div class="scenario-goal-note"><%= t("purchase_plans.uses_goal", default: "Birikim hedefi kullanılır") %></div>
-          <% end %>
-        </article>
-      <% end %>
-    </div>
-  </section>
-
-  <!-- Assumptions -->
-  <section class="panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("purchase_plans.assumptions_title", default: "Varsayımlar ve Girdiler") %></h2>
-        <p><%= t("purchase_plans.assumptions_desc", default: "Tüm hesaplamalar şu verilere dayanır (son 3 ay).") %></p>
-      </div>
-    </div>
-    <div class="assumptions-grid">
-      <div class="assumption-item">
-        <span class="assumption-label"><%= t("purchase_plans.assum_income", default: "Aylık Gelir") %></span>
-        <strong><%= dashboard_currency assum[:monthly_income] %></strong>
-      </div>
-      <div class="assumption-item">
-        <span class="assumption-label"><%= t("purchase_plans.assum_expenses", default: "Aylık Gider") %></span>
-        <strong><%= dashboard_currency assum[:monthly_expenses] %></strong>
-      </div>
-      <div class="assumption-item">
-        <span class="assumption-label"><%= t("purchase_plans.assum_goal_contrib", default: "Aktif Hedef Katkıları") %></span>
-        <strong><%= dashboard_currency assum[:active_goal_contributions] %></strong>
-      </div>
-      <div class="assumption-item">
-        <span class="assumption-label"><%= t("purchase_plans.assum_free_cash", default: "Aylık Boş Nakit") %></span>
-        <strong class="<%= assum[:monthly_free_cash] < 0 ? 'value-negative' : 'value-positive' %>"><%= dashboard_currency assum[:monthly_free_cash] %></strong>
-      </div>
-      <div class="assumption-item">
-        <span class="assumption-label"><%= t("purchase_plans.assum_available_cash", default: "Kullanılabilir Nakit") %></span>
-        <strong><%= dashboard_currency assum[:available_cash] %></strong>
-      </div>
-      <div class="assumption-item">
-        <span class="assumption-label"><%= t("purchase_plans.assum_goal_remaining", default: "Hedef Kalan Tutar") %></span>
-        <strong><%= dashboard_currency assum[:savings_goal_remaining] %></strong>
-      </div>
-    </div>
-  </section>
-
-  <!-- Convert to Transaction -->
-  <section class="panel convert-panel">
-    <div class="panel-header">
-      <div>
-        <h2><%= t("purchase_plans.convert_title", default: "Satın Alma İşlemine Dönüştür") %></h2>
-        <p><%= t("purchase_plans.convert_desc", default: "Onaylandığında plan bir gider işlemine dönüşür.") %></p>
-      </div>
-    </div>
-    <%= form_with url: convert_finance_purchase_plan_path(@purchase_plan), method: :post, class: "convert-form" do |form| %>
-      <div class="form-group">
-        <%= form.label :financial_account_id, t("purchase_plans.convert_account", default: "Ödeme Yapılan Hesap") %>
-        <%= form.select :financial_account_id, options_from_collection_for_select(@accounts, :id, :name, @accounts.first&.id), { include_blank: t("purchase_plans.select_account", default: "Hesap Seçin") }, required: true, class: "filter-input" %>
-      </div>
-      <div class="form-group">
-        <%= form.label :category_id, t("purchase_plans.convert_category", default: "Kategori (opsiyonel)") %>
-        <%= form.select :category_id, options_from_collection_for_select(@expense_categories, :id, :name, nil), { include_blank: t("purchase_plans.no_category", default: "Kategorisiz") }, class: "filter-input" %>
-      </div>
-      <div class="form-actions">
-        <%= form.submit t("purchase_plans.convert_button", default: "İşleme Dönüştür"), class: "button button-primary" %>
-      </div>
+      <%= form.submit t("purchase_plans.save_inputs"), class: "button button-secondary" if can_edit %>
     <% end %>
   </section>
+
+  <section class="panel">
+    <div class="panel-header"><div><h2><%= t("purchase_plans.scenarios_title") %></h2><p><%= t("purchase_plans.scenarios_desc") %></p></div></div>
+    <div class="table-wrap">
+      <table class="table stack-table scenario-table">
+        <thead>
+          <tr>
+            <th scope="col"><%= t("purchase_plans.scenario") %></th>
+            <th scope="col"><%= t("purchase_plans.verdict_column") %></th>
+            <th scope="col" class="num-col"><%= t("purchase_plans.pay_now") %></th>
+            <th scope="col" class="num-col"><%= t("purchase_plans.monthly_payment") %></th>
+            <th scope="col" class="num-col"><%= t("purchase_plans.safety_buffer") %></th>
+            <th scope="col" class="num-col"><%= t("purchase_plans.free_cash_after") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @assessment.scenarios.each do |scenario| %>
+            <% recommended = best && best[:key] == scenario[:key] %>
+            <tr data-scenario="<%= scenario[:key] %>" data-months="<%= months.(scenario) %>" class="<%= "is-recommended" if recommended %>">
+              <th scope="row">
+                <span class="cluster"><%= scenario[:label] %><span class="badge-pill" data-recommended <%= "hidden" unless recommended %>><%= t("purchase_plans.recommended") %></span></span>
+                <% if scenario[:affects_goal] %><small class="text-muted" data-field="goal_money"><%= t("purchase_plans.uses_goal", amount: dashboard_currency([@assessment.savings_goal_applied, @purchase_plan.price].min)) %></small><% end %>
+              </th>
+              <td data-label="<%= t("purchase_plans.verdict_column") %>"><span class="badge-pill <%= badge.(scenario[:status]) %>" data-status><%= t("purchase_plans.status_#{scenario[:status]}") %></span></td>
+              <td class="num-col" data-label="<%= t("purchase_plans.pay_now") %>"><span data-field="down_payment"><%= dashboard_currency scenario[:down_payment] %></span></td>
+              <td class="num-col" data-label="<%= t("purchase_plans.monthly_payment") %>"><span data-field="monthly_cost"><%= dashboard_currency scenario[:monthly_cost] %></span></td>
+              <td class="num-col" data-label="<%= t("purchase_plans.safety_buffer") %>"><span data-field="safety_buffer" class="<%= "value-negative" if scenario[:safety_buffer].negative? %>"><%= dashboard_currency scenario[:safety_buffer] %></span></td>
+              <td class="num-col" data-label="<%= t("purchase_plans.free_cash_after") %>"><span data-field="monthly_free_cash_after" class="<%= "value-negative" if scenario[:monthly_free_cash_after].negative? %>"><%= dashboard_currency scenario[:monthly_free_cash_after] %></span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-header"><div><h2><%= t("purchase_plans.assumptions_title") %></h2><p><%= t("purchase_plans.assumptions_desc") %></p></div></div>
+      <dl class="figure-list num">
+        <div><dt><%= t("purchase_plans.assum_available_cash") %></dt><dd><%= dashboard_currency assumptions[:available_cash] %></dd></div>
+        <div><dt><%= t("purchase_plans.assum_income") %></dt><dd><%= dashboard_currency assumptions[:monthly_income] %></dd></div>
+        <div><dt><%= t("purchase_plans.assum_expenses") %></dt><dd><%= dashboard_currency assumptions[:monthly_expenses] %></dd></div>
+        <div><dt><%= t("purchase_plans.assum_goal_contrib") %></dt><dd><%= dashboard_currency assumptions[:active_goal_contributions] %></dd></div>
+        <div><dt><%= t("purchase_plans.assum_free_cash") %></dt><dd class="<%= "value-negative" if assumptions[:monthly_free_cash].negative? %>"><%= dashboard_currency assumptions[:monthly_free_cash] %></dd></div>
+        <% if @purchase_plan.savings_goal %>
+          <div><dt><%= t("purchase_plans.assum_goal_saved") %> (<%= link_to @purchase_plan.savings_goal.name, finance_savings_goal_path(@purchase_plan.savings_goal) %>)</dt><dd><%= dashboard_currency @assessment.savings_goal_applied %></dd></div>
+        <% end %>
+      </dl>
+      <% if @purchase_plan.notes.present? %><p class="plan-notes"><%= @purchase_plan.notes %></p><% end %>
+    </section>
+
+    <% if can_edit %>
+      <section class="panel">
+        <div class="panel-header"><div><h2><%= t("purchase_plans.convert_title") %></h2><p><%= t("purchase_plans.convert_desc", amount: dashboard_currency(@purchase_plan.price)) %></p></div></div>
+        <%= form_with url: convert_finance_purchase_plan_path(@purchase_plan), class: "stack" do |form| %>
+          <div class="form-group">
+            <%= form.label :financial_account_id, t("purchase_plans.convert_account") %>
+            <%= form.collection_select :financial_account_id, @accounts.select { |account| account.is_active? && account.currency == currency }, :id, :name, {prompt: t("purchase_plans.select_account")}, required: true %>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <%= form.label :category_id, t("purchase_plans.convert_category") %>
+              <%= form.collection_select :category_id, @expense_categories, :id, :full_name, {include_blank: t("purchase_plans.no_category")} %>
+            </div>
+            <div class="form-group">
+              <%= form.label :occurred_on, t("purchase_plans.convert_date") %>
+              <%= form.date_field :occurred_on, value: Date.current, required: true %>
+            </div>
+          </div>
+          <div class="form-actions"><%= form.submit t("purchase_plans.convert_button"), class: "button button-primary" %></div>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
 </div>

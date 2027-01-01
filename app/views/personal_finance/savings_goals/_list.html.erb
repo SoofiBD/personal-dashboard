@@ -1,52 +1,30 @@
-<div class="finance-list">
-  <% if savings_goals.any? %>
+<% can_edit = current_panel_user.can_manage_finances? %>
+<% if savings_goals.any? %>
+  <ul class="goal-grid plain-list">
     <% savings_goals.each do |goal| %>
-      <% percent = goal.target_amount.positive? ? [(goal.saved_amount / goal.target_amount * 100).round, 100].min : 0 %>
-      <article class="finance-item-row" style="flex-direction: column; align-items: stretch; gap: 0.85rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <div style="display: flex; align-items: center; gap: 0.6rem;">
-            <span class="transaction-category"><%= goal.name %></span>
-            <span class="badge-pill <%= goal.status == 'completed' ? 'badge-status-comfortable' : (goal.status == 'active' ? 'badge-pill-subtle' : 'badge-status-plan') %>">
-              <%= t("savings_goals.statuses.#{goal.status}", default: goal.status.humanize) %>
-            </span>
-          </div>
-
-          <div class="transaction-actions">
-            <%= link_to finance_savings_goal_path(goal), class: "action-btn", title: t("savings_goals.details", default: "Detaylar") do %>
-              <%= finance_svg_icon("chart") %>
-            <% end %>
-            <%= link_to edit_finance_savings_goal_path(goal), class: "action-btn", title: t("app.common.edit", default: "Düzenle") do %>
-              <%= finance_svg_icon("edit") %>
-            <% end %>
-            <%= button_to finance_savings_goal_path(goal), method: :delete, data: { confirm: t("app.common.confirm_delete", default: "Bu hedefi silmek istediğinizden emin misiniz?") }, class: "action-btn delete", title: t("app.common.delete", default: "Sil"), form: { style: "display: inline;" } do %>
-              <%= finance_svg_icon("trash") %>
-            <% end %>
-          </div>
+      <% saved, remaining = goal.saved_amount, goal.remaining_amount %>
+      <li class="panel">
+        <div class="split">
+          <h2><%= link_to goal.name, finance_savings_goal_path(goal) %></h2>
+          <span class="cluster">
+            <% unless goal.active? %><span class="badge-pill"><%= t("savings_goals.statuses.#{goal.status}") %></span><% end %>
+            <% if can_edit %><%= link_to finance_svg_icon("edit"), edit_finance_savings_goal_path(goal), class: "icon-button", "aria-label": "#{t("app.common.edit")}: #{goal.name}" %><% end %>
+          </span>
         </div>
-
-        <div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem; font-size: 0.88rem;">
-            <span style="font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums;">
-              <%= dashboard_currency goal.saved_amount %> <span style="color: var(--text-muted); font-weight: normal;">/ <%= dashboard_currency goal.target_amount %></span>
-            </span>
-            <span style="font-weight: 700; color: var(--accent);">%<%= percent %></span>
-          </div>
-          <div class="progress-track" aria-label="<%= t('savings_goals.progress_aria_label', percent: percent, default: "Hedef tamamlama: %#{percent}") %>">
-            <span class="progress-fill" style="width: <%= percent %>%"></span>
-          </div>
-        </div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--text-muted);">
-          <span><%= t("savings_goals.monthly_contrib_label", default: "Aylık Katkı:") %> <strong><%= dashboard_currency goal.monthly_contribution %></strong></span>
-          <span><%= goal.estimated_months ? t("savings_goals.estimated_time", months: goal.estimated_months, default: "Tahmini süre: ~#{goal.estimated_months} ay") : t("savings_goals.no_target_date", default: "Hedef tarihi belirlenmedi") %></span>
-        </div>
-      </article>
+        <%= render "personal_finance/savings_goals/progress", goal: goal, saved: saved, remaining: remaining %>
+        <% if can_edit && goal.active? && remaining.positive? %>
+          <%= form_with url: finance_savings_goal_goal_contributions_path(goal), scope: :goal_contribution, class: "inline-form" do |form| %>
+            <%= form.hidden_field :contributed_on, value: Date.current, id: nil %>
+            <div class="form-group">
+              <%= form.label :amount, t("savings_goals.contribution_amount", currency: current_panel_user.currency), for: "contribution-#{goal.id}" %>
+              <%= form.number_field :amount, id: "contribution-#{goal.id}", step: 0.01, min: 0.01, inputmode: "decimal", required: true, "aria-label": t("savings_goals.quick_amount", name: goal.name) %>
+            </div>
+            <%= form.submit t("savings_goals.add_contribution"), class: "button button-secondary" %>
+          <% end %>
+        <% end %>
+      </li>
     <% end %>
-  <% else %>
-    <div class="empty-state">
-      <p><%= t("savings_goals.empty_state", default: t("app.common.empty_state", default: "Kayıtlı bir tasarruf hedefi bulunmuyor.")) %></p>
-      <%= link_to t("savings_goals.new_title", default: "Yeni Hedef Ekle"), new_finance_savings_goal_path, class: "button button-secondary button-sm" %>
-    </div>
-  <% end %>
-</div>
-
+  </ul>
+<% else %>
+  <section class="panel empty-state"><p><%= t("savings_goals.empty_state") %></p><%= link_to t("savings_goals.add"), new_finance_savings_goal_path, class: "button button-secondary" if can_edit %></section>
+<% end %>

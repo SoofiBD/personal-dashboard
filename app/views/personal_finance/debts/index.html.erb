@@ -1,1 +1,65 @@
-<header class="page-header"><div><p class="eyebrow"><%= t("debts.eyebrow") %></p><h1><%= t("debts.title") %></h1><p class="page-subtitle"><%= t("debts.subtitle") %></p></div><%= link_to t("debts.add"), new_finance_debt_path, class: "button button-primary" %></header><section class="finance-cards"><article class="metric-card"><span class="metric-label"><%= t("debts.total_debt_load") %></span><strong class="value-negative"><%= dashboard_currency @total_debt %></strong></article><article class="metric-card"><span class="metric-label"><%= t("debts.upcoming_payment") %></span><strong><%= @upcoming.size %></strong><span class="metric-note"><%= t("debts.next_30_days") %></span></article></section><section class="panel"><div class="panel-header"><div><h2><%= t("debts.payment_schedule_title") %></h2><p><%= t("debts.payment_schedule_desc") %></p></div></div><% if @debts.any? %><div class="subscription-list"><% @debts.each do |debt| %><article class="subscription-row"><div><div class="subscription-title"><h3><%= debt.name %></h3><% if debt.next_payment_on && debt.next_payment_on <= Date.current + 30.days %><span class="template-badge custom"><%= t("debts.approaching") %></span><% end %></div><p><%= t("debts.remaining_installments_label") %>: <%= debt.remaining_installments %> · <%= t("debts.estimated_payoff") %> <%= debt.payoff_date ? l(debt.payoff_date) : "—" %></p></div><div class="subscription-actions"><strong class="value-negative"><%= dashboard_currency debt.remaining_amount %></strong><%= button_to t("debts.record_payment"), pay_finance_debt_path(debt), params: {amount: debt.monthly_payment, paid_on: Date.current}, class: "button button-primary button-sm" if debt.active? %><%= link_to t("app.common.edit"), edit_finance_debt_path(debt), class: "button button-secondary button-sm" %></div></article><% end %></div><% else %><div class="empty-state"><p><%= t("debts.empty_state") %></p></div><% end %></section>
+<%
+  active, closed = @debts.partition(&:active?)
+  active = active.sort_by { |debt| debt.next_payment_on || Date.new(9999) }
+  next_debt = active.find(&:next_payment_on)
+%>
+<header class="page-header">
+  <h1><%= t("debts.title") %></h1>
+  <div class="page-actions"><%= link_to new_finance_debt_path, class: "button button-primary" do %><%= finance_svg_icon("plus", class: "icon-sm") %><%= t("debts.add") %><% end %></div>
+</header>
+
+<% if @debts.empty? %>
+  <section class="panel"><div class="empty-state"><p><%= t("debts.empty_state") %></p><%= link_to t("debts.add"), new_finance_debt_path, class: "button button-secondary" %></div></section>
+<% else %>
+  <section class="panel stat-row">
+    <div class="stat"><span class="stat-label"><%= t("debts.total_left") %></span><strong class="stat-value"><%= dashboard_currency @total_debt %></strong></div>
+    <% if next_debt %><div class="stat"><span class="stat-label"><%= t("debts.next_payment") %></span><strong class="stat-value"><%= l(next_debt.next_payment_on, format: "%-d %B") %></strong><span class="text-muted"><%= next_debt.name %>, <%= days_until(next_debt.next_payment_on) %></span></div><% end %>
+    <div class="stat"><span class="stat-label"><%= t("debts.monthly_total") %></span><strong class="stat-value"><%= dashboard_currency active.sum(&:next_payment_amount) %></strong></div>
+  </section>
+<% end %>
+
+<% if active.any? %>
+  <p class="text-muted"><%= t("debts.pay_note") %></p>
+  <div class="grid-2">
+    <% active.each do |debt| %>
+      <%
+        paid = [debt.total_amount - debt.remaining_amount, 0].max
+        percent = debt.total_amount.positive? ? (paid / debt.total_amount * 100).round : 0
+        days = (debt.next_payment_on - Date.current).to_i if debt.next_payment_on
+        instalment = debt.next_payment_amount
+      %>
+      <section class="panel stack debt">
+        <div class="split"><h2><%= debt.name %></h2><%= link_to edit_finance_debt_path(debt), class: "icon-button", "aria-label": t("debts.edit_named", name: debt.name) do %><%= finance_svg_icon("edit") %><% end %></div>
+        <div>
+          <span class="stat-label"><%= t("debts.left") %></span><strong class="stat-value debt-left"><%= dashboard_currency debt.remaining_amount %></strong>
+          <%= progress_bar percent, label: "#{debt.name}: #{t("debts.paid_percent", percent: percent)}" %>
+          <p class="text-muted debt-paid"><%= t("debts.paid_of", paid: dashboard_currency(paid), total: dashboard_currency(debt.total_amount)) %></p>
+        </div>
+        <dl class="facts">
+          <div><dt><%= t("debts.next_payment") %></dt><dd><% if debt.next_payment_on %><%= l(debt.next_payment_on, format: "%-d %B %Y") %> <span class="badge-pill <%= "is-bad" if days.negative? %> <%= "is-warning" if days.between?(0, 7) %>"><%= days_until(debt.next_payment_on) %></span><% else %><%= t("debts.no_date") %><% end %></dd></div>
+          <div><dt><%= t("debts.remaining_installments") %></dt><dd><%= debt.remaining_installments %></dd></div>
+          <% if debt.payoff_date %><div><dt><%= t("debts.payoff") %></dt><dd><%= l(debt.payoff_date, format: "%B %Y") %></dd></div><% end %>
+          <% if debt.interest_rate&.positive? %><div><dt><%= t("debts.interest") %></dt><dd><%= number_with_precision debt.interest_rate, precision: 3, strip_insignificant_zeros: true, separator: (I18n.locale == :en) ? "." : "," %></dd></div><% end %>
+        </dl>
+        <% if debt.remaining_amount.positive? %>
+          <%= form_with url: pay_finance_debt_path(debt), class: "debt-pay" do |form| %>
+            <div class="form-group"><%= label_tag "pay_amount_#{debt.id}", t("debts.pay_amount") %><div class="with-unit"><%= form.number_field :amount, value: (amount_input_value(instalment) if instalment.positive?), id: "pay_amount_#{debt.id}", min: 0.01, max: debt.remaining_amount, step: 0.01, inputmode: "decimal", autocomplete: "off", required: true %><span><%= current_panel_user.currency %></span></div></div>
+            <div class="form-group"><%= label_tag "pay_date_#{debt.id}", t("debts.pay_date") %><%= form.date_field :paid_on, value: Date.current, id: "pay_date_#{debt.id}", required: true %></div>
+            <%= form.submit t("debts.record_payment"), class: "button", "aria-label": "#{t("debts.record_payment")}: #{debt.name}" %>
+          <% end %>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>
+
+<% if closed.any? %>
+  <section class="panel">
+    <div class="panel-header"><h2><%= t("debts.closed_title") %></h2></div>
+    <ul class="list">
+      <% closed.each do |debt| %>
+        <li class="list-row tx-row"><span class="tx-icon"><%= finance_svg_icon("check") %></span><div class="list-main"><%= link_to debt.name, edit_finance_debt_path(debt), class: "list-title row-link" %></div><strong class="num text-muted"><%= dashboard_currency debt.total_amount %></strong></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

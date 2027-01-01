@@ -10,16 +10,17 @@ class AiSettingsController < ApplicationController
   end
 
   def update
-    model = params.dig(:user, :ai_model).to_s
+    model = params.dig(:user, :ai_model).to_s.strip
 
-    unless model.present?
+    # Blank means "use the default model".
+    unless model.match?(/\A[a-zA-Z0-9._-]{0,200}\z/)
       @user = current_user
-      @user.errors.add(:ai_model, "Gemini model adı gereklidir.")
+      @user.errors.add(:base, t("ai_assistant.settings.invalid_model"))
       @gemini_status = AiProviderStatus.check(model: AiAssistantService.model_for(@user))
       return render :show, status: :unprocessable_content
     end
 
-    current_user.update!(ai_model: model)
-    redirect_to ai_settings_path, notice: "Yapay zekâ tercihi kaydedildi."
+    current_user.update!(ai_model: model.presence)
+    redirect_to ai_settings_path, notice: t("ai_assistant.settings.saved")
   end
 end

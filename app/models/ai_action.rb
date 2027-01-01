@@ -28,6 +28,6 @@ class AiAction < ApplicationRecord
   private
 
   def payload_must_fit_review
-    errors.add(:payload, "is too large to review safely") if payload.to_json.bytesize > MAX_REVIEW_PAYLOAD_BYTES
+    errors.add(:payload, :too_large_to_review) if payload.to_json.bytesize > MAX_REVIEW_PAYLOAD_BYTES
   end
 end

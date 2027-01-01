@@ -8,14 +8,22 @@ module PersonalFinance
       goal_contributions debt_payments transaction_tags notifications
     ].freeze
 
+    # A new installation already has its own categories, rates and so on; those rows are updated
+    # and the ids in the backup are pointed at them.
+    NATURAL_KEYS = {
+      Category => %w[name], BudgetTemplate => %w[name], ExchangeRate => %w[base_currency quote_currency],
+      BudgetPeriod => %w[starts_on], BudgetAllocation => %w[budget_period_id category_id], TransactionTag => %w[transaction_id tag_id]
+    }.freeze
+
     class InvalidBackup < StandardError; end
 
     def initialize(user, payload)
+      refuse(:malformed) unless payload.is_a?(Hash) && payload.key?("data")
+
       @user = user
       @payload = payload
-      @data = payload.fetch("data")
-    rescue KeyError
-      raise InvalidBackup, "Backup data is missing"
+      @data = payload["data"]
+      @current_ids = {}
     end
 
     def call
@@ -23,23 +31,30 @@ module PersonalFinance
       ActiveRecord::Base.transaction do
         RESTORE_ORDER.each { |table| restore_table(table) }
       end
+    rescue ActiveModel::UnknownAttributeError, ArgumentError, ActiveRecord::NotNullViolation, ActiveRecord::InvalidForeignKey => error
+      Rails.logger.warn(event: "backup_restore_failed", error_class: error.class.name)
+      refuse(:malformed)
     end
 
     private
 
+    def refuse(reason)
+      raise InvalidBackup, I18n.t("backend.personal_finance.backup.#{reason}")
+    end
+
     def validate_payload!
-      raise InvalidBackup, "Unsupported backup version" unless [1, 2].include?(@payload.dig("metadata", "version"))
-      raise InvalidBackup, "Backup data must be an object" unless @data.is_a?(Hash)
+      refuse(:version) unless @payload["metadata"].is_a?(Hash) && [1, 2].include?(@payload.dig("metadata", "version"))
+      refuse(:malformed) unless @data.is_a?(Hash)
 
       rows.each do |row|
-        raise InvalidBackup, "Backup records must be objects" unless row.is_a?(Hash)
-        raise InvalidBackup, "Backup record is missing an id" if row["id"].blank?
+        refuse(:malformed) unless row.is_a?(Hash)
+        refuse(:malformed) if row["id"].blank?
       end
       source_user_rows = USER_OWNED_TABLES.flat_map { |table| table_rows(table) }
-      raise InvalidBackup, "Backup record is missing its source user" if source_user_rows.any? { |row| row["user_id"].blank? }
+      refuse(:malformed) if source_user_rows.any? { |row| row["user_id"].blank? }
 
       source_user_ids = source_user_rows.filter_map { |row| row["user_id"] }.uniq
-      raise InvalidBackup, "Backup contains multiple users" unless source_user_ids.one?
+      refuse(:several_users) unless source_user_ids.one?
     end
 
     def restore_table(table)
@@ -56,19 +71,38 @@ module PersonalFinance
     def restore_categories(model)
       pending = table_rows(:categories).dup
       until pending.empty?
-        ready, pending = pending.partition { |attributes| attributes["parent_id"].blank? || model.exists?(user: @user, id: attributes["parent_id"]) }
-        raise InvalidBackup, "Category hierarchy is invalid" if ready.empty?
+        ready, pending = pending.partition { |attributes| attributes["parent_id"].blank? || model.exists?(user: @user, id: current_id(attributes["parent_id"])) }
+        refuse(:broken_links) if ready.empty?
 
         ready.each { |attributes| restore_record(model, attributes) }
       end
     end
 
     def restore_record(model, attributes)
+      attributes = with_current_ids(model, attributes)
       validate_dependent_ownership!(model, attributes)
-      record = scoped_records(model).find_or_initialize_by(id: attributes.fetch("id"))
+      id = attributes.fetch("id")
+      record = scoped_records(model).find_by(id: id) || matching_record(model, attributes) || model.new(id: id)
+      @current_ids[id] = record.id
       record.assign_attributes(attributes.except("id", "user_id", "created_at", "updated_at"))
       record.user = @user if record.has_attribute?(:user_id)
       record.save!
+    end
+
+    def matching_record(model, attributes)
+      return scoped_records(model).find_by("LOWER(name) = ?", attributes["name"].to_s.downcase) if model == Tag
+
+      keys = NATURAL_KEYS[model]
+      scoped_records(model).find_by(attributes.slice(*keys)) if keys
+    end
+
+    def with_current_ids(model, attributes)
+      foreign_keys = model.reflect_on_all_associations(:belongs_to).map { |association| association.foreign_key.to_s }
+      attributes.merge(attributes.slice(*foreign_keys).transform_values { |id| current_id(id) })
+    end
+
+    def current_id(id)
+      @current_ids.fetch(id, id)
     end
 
     def restore_debt_payments(model)
@@ -94,7 +128,7 @@ module PersonalFinance
       value = @data[table.to_s] || @data[table]
       return [] if value.nil?
 
-      raise InvalidBackup, "#{table} must be an array" unless value.is_a?(Array)
+      refuse(:malformed) unless value.is_a?(Array)
 
       value
     end
@@ -108,7 +142,7 @@ module PersonalFinance
         next if parent_id.blank? && association.options[:optional]
 
         unless parent_id.present? && parent_model.exists?(id: parent_id, user_id: @user.id)
-          raise InvalidBackup, "Backup association is invalid"
+          refuse(:broken_links)
         end
       end
     end

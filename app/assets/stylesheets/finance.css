@@ -1,0 +1,55 @@
+/* Overview */
+.outlook { display: grid; gap: var(--s5); }
+.outlook h2 { color: var(--muted); font-family: var(--font-text); font-size: 1rem; font-weight: 500; }
+.outlook-amount { margin: var(--s1) 0 var(--s2); font: 800 clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem)/1.05 var(--font-display); letter-spacing: -0.03em; }
+.outlook-figure > p:last-of-type { max-width: 70ch; }
+
+.month-strip { margin: 0; }
+.month-strip ol { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: clamp(1px, 0.4vw, 5px); margin: 0; padding: 0; list-style: none; }
+.month-strip li > * { position: relative; display: grid; grid-template-rows: 22px 132px 26px; border-radius: 6px; color: inherit; text-align: center; text-decoration: none; }
+.month-strip li > a:hover .strip-plot, .month-strip li > div:hover .strip-plot { background: var(--primary-soft); }
+.strip-income { position: relative; }
+.strip-income > span { position: absolute; bottom: 4px; left: 50%; translate: -50%; color: var(--income); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.strip-income > span::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 0; translate: -50%; border: 4px solid transparent; border-top-color: var(--income-mark); border-bottom: 0; }
+.strip-plot { position: relative; display: block; border-bottom: 1px solid var(--control); border-radius: 4px 4px 0 0; }
+.strip-plot svg { display: block; width: 100%; height: 100%; }
+.strip-plot rect { fill: var(--expense-mark); }
+.strip-plot .strip-notch { fill: var(--surface); }
+.strip-cap { position: absolute; z-index: 1; top: 0; left: calc(100% + 4px); font-size: 0.75rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+li:nth-last-child(-n + 4) .strip-cap { right: calc(100% + 4px); left: auto; }
+.strip-plot .strip-planned { fill: var(--expense-mark); fill-opacity: 0.28; stroke: var(--expense-mark); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.strip-day { align-self: end; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.is-weekend .strip-plot { background: var(--surface-2); }
+.is-today .strip-plot { background: color-mix(in oklab, var(--surface), var(--today) 22%); }
+.is-today .strip-day { border-radius: 5px; background: var(--today); color: #12303A; font-weight: 700; }
+.month-strip figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2) var(--s5); margin-top: var(--s4); font-size: 0.9375rem; }
+.strip-legend { display: flex; flex-wrap: wrap; gap: var(--s4); color: var(--muted); }
+.strip-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.strip-legend > span::before { content: ""; width: 10px; height: 12px; border-radius: 2px; background: var(--expense-mark); }
+.strip-legend .key-planned::before { border: 1.5px solid var(--expense-mark); background: color-mix(in srgb, transparent, var(--expense-mark) 28%); }
+.strip-legend .key-income::before { width: 0; height: 0; border: 5px solid transparent; border-top: 7px solid var(--income-mark); border-bottom: 0; border-radius: 0; background: none; }
+
+.overview-stats { padding: 0 var(--s5); }
+.cat-bar-row { display: grid; gap: var(--s2); padding: var(--s3) 0; }
+.date-tile { display: grid; flex: none; width: 44px; padding: 4px 0; border-radius: var(--r-control); background: var(--primary-soft); font-size: 0.75rem; line-height: 1.2; text-align: center; }
+.date-tile strong { font-size: 1.0625rem; }
+.alert-list { display: grid; gap: var(--s2); }
+.alert-list a, .rate-note { display: flex; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-control); background: var(--warning-soft); color: var(--ink); text-decoration: none; }
+.alert-list .icon, .rate-note .icon { margin-top: 2px; color: var(--warning); }
+.alert-list a:hover { text-decoration: underline; }
+.health-suggestions { display: grid; gap: var(--s2); margin-top: var(--s4); }
+.chart-box { position: relative; height: 280px; }
+.chart-data { margin-top: var(--s4); }
+.chart-data summary { color: var(--primary); font-weight: 600; }
+
+@media (max-width: 860px) {
+  .overview-stats { grid-template-columns: 1fr 1fr; padding: 0 var(--s4); }
+  .month-strip li > * { grid-template-rows: 18px 104px 24px; }
+  .strip-cap, .strip-income > span { font-size: 0.6875rem; }
+}
+@media (max-width: 600px) {
+  .overview-stats .stat-value { font-size: 1.0625rem; white-space: nowrap; }
+  .strip-day { font-size: 0.6875rem; }
+  .month-strip li:not(:first-child, :nth-child(5n), .is-today) .strip-day { visibility: hidden; }
+  .strip-income > span { width: 0; color: transparent; }
+}

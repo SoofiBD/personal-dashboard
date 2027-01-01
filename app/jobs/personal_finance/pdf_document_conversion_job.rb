@@ -45,12 +45,11 @@ module PersonalFinance
           )
         end
       end
-    rescue PdfConversionClient::Error => error
-      conversion&.fail!(error.message) if conversion&.persisted?
+    rescue => error
+      # Any failure must end the "processing" state, or the page would wait forever.
+      # The stored code is translated when the page is shown.
+      conversion&.reload&.fail!(error.is_a?(PdfConversionClient::Error) ? error.code : "internal")
       raise
-    rescue KeyError, ArgumentError => error
-      conversion&.fail!("PDF worker geçersiz görsel verisi döndürdü.") if conversion&.persisted?
-      raise PdfConversionClient::Error, error.message
     end
   end
 end

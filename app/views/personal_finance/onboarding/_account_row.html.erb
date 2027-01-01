@@ -1,0 +1,7 @@
+<%# locals: (row: {}) -%>
+<li class="setup-account" data-account-row>
+  <label class="form-group"><span class="form-label"><%= t("onboarding.account_name") %></span><%= text_field_tag "accounts[][name]", row[:name], id: nil, maxlength: 80 %></label>
+  <label class="form-group"><span class="form-label"><%= t("onboarding.account_kind") %></span><%= select_tag "accounts[][kind]", options_for_select(PersonalFinance::Account.kinds.keys.map { |kind| [t("onboarding.kinds.#{kind}"), kind] }, row[:kind] || "bank"), id: nil %></label>
+  <label class="form-group"><span class="form-label"><%= t("onboarding.account_balance") %></span><%= number_field_tag "accounts[][opening_balance]", row[:opening_balance], id: nil, step: "0.01", max: 999_999_999_999, min: -999_999_999_999, placeholder: "0", inputmode: "text", class: "num" %></label>
+  <button type="button" class="icon-button is-danger" data-remove-account hidden aria-label="<%= t("onboarding.remove_account") %>"><%= finance_svg_icon("trash") %></button>
+</li>

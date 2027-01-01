@@ -1,0 +1,3 @@
+<% if missing_currencies.any? %>
+  <p class="rate-note"><%= finance_svg_icon("alert") %><span><%= t("dashboard.missing_rates", currencies: missing_currencies.to_sentence) %> <%= link_to t("dashboard.add_rate"), finance_exchange_rates_path %></span></p>
+<% end %>

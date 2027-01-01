@@ -26,8 +26,6 @@ export interface MountOptions {
   onChange?: (content: string) => void;
   /** filename -> download URL map for `images/` preview rewriting. */
   assetMap?: Record<string, string>;
-  /** Note titles for `[[wikilink]]` completion (notes surface). */
-  wikilinkTargets?: string[];
   /** Future AI wiring. Passive until implemented. */
   aiConfig?: AiConfig | null;
   /** "split" | "editor" | "preview" initial mode for workspace mounts. */

@@ -22,7 +22,7 @@ module PersonalFinance
 
     def destroy
       @exchange_rate.destroy!
-      redirect_to finance_exchange_rates_path, notice: "Kur silindi."
+      redirect_to finance_exchange_rates_path, notice: I18n.t("backend.personal_finance.exchange_rates.deleted")
     end
 
     private
@@ -37,7 +37,7 @@ module PersonalFinance
 
     def save_or_render
       if @exchange_rate.save
-        redirect_to finance_exchange_rates_path, notice: "Kur kaydedildi."
+        redirect_to finance_exchange_rates_path, notice: I18n.t("backend.personal_finance.exchange_rates.saved")
       else
         @rates = owned(ExchangeRate).order(:base_currency, :quote_currency)
         render :index, status: :unprocessable_entity

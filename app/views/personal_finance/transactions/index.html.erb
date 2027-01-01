@@ -1,105 +1,58 @@
 <header class="page-header">
-  <div>
-    <p class="eyebrow"><%= t("transactions.eyebrow", default: "HESAP HAREKETLERİ") %></p>
-    <h1><%= t("transactions.title", default: "İşlemler") %></h1>
-    <p class="page-subtitle"><%= t("transactions.subtitle", default: "Tüm hesaplarınızdaki gelir, gider ve transfer hareketlerini inceleyin.") %></p>
+  <h1><%= t("transactions.title") %></h1>
+  <div class="page-actions">
+    <%= link_to t("transactions.import_csv"), import_finance_transactions_path, class: "button button-secondary" %>
+    <%= link_to new_finance_transaction_path, class: "button button-primary" do %><%= finance_svg_icon("plus", class: "icon-sm") %><%= t("transactions.add") %><% end %>
   </div>
-  <%= link_to new_finance_transaction_path, class: "button button-primary" do %>
-    <%= finance_svg_icon("plus", class: "icon-sm") %>
-    <span><%= t("dashboard.add_transaction", default: "Yeni İşlem Ekle") %></span>
-  <% end %>
 </header>
 
-<div class="page-toolbar">
-  <%= link_to import_finance_transactions_path, class: "button button-secondary button-sm" do %>
-    <span><%= t("transactions.import_csv", default: "CSV'den İçe Aktar") %></span>
-  <% end %>
-  <%= link_to finance_recurring_rules_path, class: "button button-secondary button-sm" do %>
-    <%= finance_svg_icon("recurring", class: "icon-sm") %>
-    <span><%= t("recurring_rules.manage", default: "Tekrarlayan İşlemleri Yönet") %></span>
-  <% end %>
-  <%= link_to finance_transactions_path(@filters.merge(format: :csv)), class: "button button-secondary button-sm" do %>
-    <span><%= t("transactions.export_csv", default: "CSV Olarak Dışa Aktar") %></span>
-  <% end %>
-</div>
-
-<turbo-frame id="transactions_frame">
-  <%= form_with url: finance_transactions_path, method: :get, class: "transaction-filters" do %>
-    <div class="filter-field filter-search">
-      <%= label_tag :q, t("transactions.filters.search", default: "Arama") %>
-      <%= text_field_tag :q, @filters[:q], placeholder: t("transactions.filters.search_placeholder", default: "Notta ara..."), class: "filter-input", autocomplete: "off" %>
-    </div>
-
-    <div class="filter-field">
-      <%= label_tag :kind, t("transactions.filters.type", default: "Tür") %>
-      <%= select_tag :kind,
-            options_for_select([
-              [t("transactions.filters.all_types", default: "Tümü"), ""],
-              [t("transactions.filters.income", default: "Gelir"), "income"],
-              [t("transactions.filters.expense", default: "Gider"), "expense"],
-              [t("transactions.filters.transfer", default: "Transfer"), "transfer"]
-            ], @filters[:kind]),
-            class: "filter-input" %>
-    </div>
-
-    <div class="filter-field">
-      <%= label_tag :account_id, t("transactions.filters.account", default: "Hesap") %>
-      <%= select_tag :account_id,
-            options_from_collection_for_select(@accounts, :id, :name, @filters[:account_id]),
-            include_blank: t("transactions.filters.all_accounts", default: "Tüm Hesaplar"),
-            class: "filter-input" %>
-    </div>
-
-    <div class="filter-field">
-      <%= label_tag :from, t("transactions.filters.from", default: "Başlangıç") %>
-      <%= date_field_tag :from, @filters[:from], class: "filter-input", max: @filters[:to].presence %>
-    </div>
-
-    <div class="filter-field">
-      <%= label_tag :to, t("transactions.filters.to", default: "Bitiş") %>
-      <%= date_field_tag :to, @filters[:to], class: "filter-input", min: @filters[:from].presence %>
-    </div>
-
-    <div class="filter-field">
-      <label id="categories_filter_label"><%= t("transactions.filters.categories", default: "Kategoriler") %></label>
-      <details class="filter-multiselect" aria-labelledby="categories_filter_label">
-        <summary class="filter-multiselect-summary">
-          <span><%= t("transactions.filters.select_category", default: "Kategori Seç") %></span>
-          <% if @filters[:category_id].any? %>
-            <span class="filter-count"><%= @filters[:category_id].size %></span>
+<% detail_filters = @filters.except(:q).compact_blank.sum { |_, value| Array(value).size } %>
+<%= form_with url: finance_transactions_path, method: :get, class: "tx-filters", data: {live_filter: true} do %>
+  <%= label_tag :q, t("transactions.filters.search"), class: "visually-hidden" %>
+  <%= search_field_tag :q, @filters[:q], placeholder: t("transactions.filters.search_placeholder"), class: "form-control", autocomplete: "off" %>
+  <details class="tx-filter-details">
+    <summary class="button button-secondary"><%= t("transactions.filters.title") %> <span id="transaction-filter-count" data-live><% if detail_filters.positive? %><span class="nav-count"><%= detail_filters %></span><% end %></span><%= finance_svg_icon("chevron", class: "icon-sm") %></summary>
+    <div class="panel stack">
+      <fieldset class="segmented segmented-full">
+        <legend class="visually-hidden"><%= t("transactions.filters.type") %></legend>
+        <% ["", "expense", "income", "transfer"].each do |kind| %>
+          <label><%= radio_button_tag :kind, kind, @filters[:kind].to_s == kind, id: "filter_kind_#{kind.presence || "all"}" %><span><%= kind.empty? ? t("transactions.filters.all_types") : t("transactions.kinds.#{kind}") %></span></label>
+        <% end %>
+      </fieldset>
+      <div class="filter-bar">
+        <div class="form-group"><%= label_tag :from, t("transactions.filters.from") %><%= date_field_tag :from, @filters[:from] %></div>
+        <div class="form-group"><%= label_tag :to, t("transactions.filters.to") %><%= date_field_tag :to, @filters[:to] %></div>
+        <div class="form-group"><%= label_tag :account_id, t("transactions.filters.account") %><%= select_tag :account_id, options_from_collection_for_select(@accounts, :id, :name, @filters[:account_id]), include_blank: t("transactions.filters.all_accounts") %></div>
+        <% if @tags.any? %><div class="form-group"><%= label_tag :tag_id, t("transactions.filters.tag") %><%= select_tag :tag_id, options_from_collection_for_select(@tags, :id, :name, @filters[:tag_id]), include_blank: t("transactions.filters.all_tags") %></div><% end %>
+      </div>
+      <% if @categories.any? %>
+        <fieldset class="chip-group">
+          <legend><%= t("transactions.filters.categories") %></legend>
+          <% @categories.each do |category| %>
+            <label class="chip"><%= check_box_tag "category_id[]", category.id, @filters[:category_id].include?(category.id.to_s), id: "filter_category_#{category.id}" %><span><%= color_dot(category.color) %><%= category.name %></span></label>
           <% end %>
-        </summary>
-        <div class="filter-multiselect-panel">
-          <% @categories.each do |cat| %>
-            <label class="filter-checkbox">
-              <%= check_box_tag "category_id[]", cat.id, @filters[:category_id].include?(cat.id.to_s), id: "cat_#{cat.id}" %>
-              <span class="filter-cat-dot" style="background-color: <%= cat.color.presence || "#3B82F6" %>;"></span>
-              <span><%= cat.name %></span>
-            </label>
-          <% end %>
-        </div>
-      </details>
-    </div>
-
-    <div class="filter-field">
-      <%= label_tag :tag_id, t("transactions.filters.tag", default: "Etiket") %>
-      <%= select_tag :tag_id, options_from_collection_for_select(@tags, :id, :name, @filters[:tag_id]), include_blank: t("transactions.filters.all_tags", default: "Tüm Etiketler"), class: "filter-input" %>
-    </div>
-
-    <div class="filter-actions">
-      <%= submit_tag t("transactions.filters.apply", default: "Uygula"), class: "button button-primary button-sm" %>
-      <% if @filters_active %>
-        <%= link_to t("transactions.filters.clear", default: "Temizle"), finance_transactions_path, class: "button button-secondary button-sm" %>
+        </fieldset>
       <% end %>
+      <div class="form-actions"><button class="button"><%= t("transactions.filters.apply") %></button></div>
     </div>
-  <% end %>
+  </details>
+<% end %>
+<p class="visually-hidden" role="status" data-live-status></p>
 
-  <section class="panel">
-    <%= render "list", transactions: @transactions, filters_active: @filters_active %>
-    <% if @pagy.pages > 1 %>
-      <nav class="pagination" aria-label="Transaction pages">
-        <%== @pagy.series_nav %>
-      </nav>
-    <% end %>
-  </section>
-</turbo-frame>
+<section id="transaction-results" class="panel" data-live aria-label="<%= t("transactions.results") %>">
+  <% chips = transaction_filter_chips(@filters, accounts: @accounts, categories: @categories, tags: @tags) %>
+  <div class="split tx-results-header">
+    <span class="text-muted" data-live-count><%= t("transactions.count", count: @pagy.count) %></span>
+    <% if @pagy.count.positive? %><%= link_to finance_transactions_path(@filters.compact_blank.merge(format: :csv)), class: "button button-ghost button-sm" do %><%= finance_svg_icon("download", class: "icon-sm") %><%= t("transactions.export_csv") %><% end %><% end %>
+  </div>
+  <% if chips.any? %>
+    <ul class="tx-chips" aria-label="<%= t("transactions.filters.active") %>">
+      <% chips.each do |label, path| %>
+        <li><%= link_to path, class: "button button-sm", "aria-label": t("transactions.filters.remove", name: label) do %><span><%= label %></span><%= finance_svg_icon("close", class: "icon-xs") %><% end %></li>
+      <% end %>
+      <li><%= link_to t("transactions.filters.clear"), finance_transactions_path, class: "button button-ghost button-sm" %></li>
+    </ul>
+  <% end %>
+  <%= render "list", transactions: @transactions, filters_active: @filters_active, day_totals: @day_totals || {} %>
+  <% if @pagy.pages > 1 %><nav class="pagination" aria-label="<%= t("transactions.pages") %>"><%== @pagy.series_nav %></nav><% end %>
+</section>

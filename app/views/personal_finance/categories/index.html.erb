@@ -1,54 +1,27 @@
 <header class="page-header">
-  <div>
-    <p class="eyebrow"><%= t("categories.eyebrow", default: "ORGANİZASYON") %></p>
-    <h1><%= t("categories.title", default: "Kategoriler") %></h1>
-    <p class="page-subtitle"><%= t("categories.subtitle", default: "Harcamalarınızı ve gelirlerinizi kategorize ederek düzenli tutun.") %></p>
-  </div>
-  <%= link_to new_finance_category_path, class: "button button-primary" do %>
-    <%= finance_svg_icon("plus", class: "icon-sm") %>
-    <span><%= t("categories.new_title", default: "Yeni Kategori Ekle") %></span>
-  <% end %>
+  <h1><%= t("categories.title") %></h1>
+  <div class="page-actions"><%= link_to new_finance_category_path, class: "button button-primary" do %><%= finance_svg_icon("plus", class: "icon-sm") %><%= t("categories.add") %><% end %></div>
 </header>
 
-<% if @categories.any? %>
-  <div class="card-grid">
-    <% @categories.each do |category| %>
-      <div class="card-item">
-        <div class="card-item-header">
-          <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <span style="display: inline-block; width: 16px; height: 16px; border-radius: 50%; background-color: <%= category.color.presence || '#3B82F6' %>; box-shadow: 0 0 10px <%= category.color.presence || '#3B82F6' %>80; flex-shrink: 0;"></span>
-            <div>
-              <div class="card-item-title"><%= category.name %></div>
-              <span class="badge-pill badge-pill-subtle" style="margin-top: 0.35rem;">
-                <%= t("transactions.kinds.#{category.kind}", default: category.kind.humanize) %>
-              </span>
-            </div>
-          </div>
-          <div class="transaction-actions">
-            <%= link_to edit_finance_category_path(category), class: "action-btn", title: t("app.common.edit", default: "Düzenle") do %>
-              <%= finance_svg_icon("edit") %>
-            <% end %>
-            <%= button_to finance_category_path(category), method: :delete, data: { confirm: t("app.common.confirm_delete", default: "Bu kategoriyi silmek istediğinizden emin misiniz?") }, class: "action-btn delete", title: t("app.common.delete", default: "Sil"), form: { style: "display: inline;" } do %>
-              <%= finance_svg_icon("trash") %>
-            <% end %>
-          </div>
-        </div>
-
-        <% if category.parent %>
-          <div style="margin-top: 0.75rem; font-size: 0.82rem; color: var(--text-muted);">
-            <span><%= t("categories.parent_category", default: "Üst Kategori") %>: <strong><%= category.parent.name %></strong></span>
-          </div>
-        <% end %>
-      </div>
-    <% end %>
-  </div>
-<% else %>
-  <section class="panel">
-    <div class="empty-state">
-      <p><%= t("categories.empty_state", default: t("app.common.empty_state", default: "Kayıtlı bir kategori bulunmuyor.")) %></p>
-      <%= link_to t("categories.add_first", default: t("categories.new_title", default: "İlk Kategoriyi Ekle")), new_finance_category_path, class: "button button-secondary button-sm" %>
-    </div>
-  </section>
+<% if @categories.empty? %>
+  <section class="panel"><div class="empty-state"><p><%= t("categories.empty_state") %></p><%= link_to t("categories.add"), new_finance_category_path, class: "button button-secondary" %></div></section>
 <% end %>
 
-
+<div class="grid-2 category-groups">
+  <% @categories.group_by(&:kind).each do |kind, categories| %>
+    <% children = categories.select(&:parent_id).group_by(&:parent_id) %>
+    <section class="panel">
+      <div class="panel-header"><h2><%= t("categories.groups.#{kind}") %></h2></div>
+      <ul class="list">
+        <% categories.reject(&:parent_id).flat_map { |parent| [parent, *children[parent.id]] }.each do |category| %>
+          <li class="list-row <%= "is-child" if category.parent_id %>">
+            <%= color_dot category.color %>
+            <div class="list-main"><%= link_to category.name, finance_transactions_path(category_id: [category.id]), class: "list-title row-link", title: t("categories.see_transactions") %></div>
+            <%= link_to edit_finance_category_path(category), class: "icon-button", "aria-label": "#{t("app.common.edit")}: #{category.name}" do %><%= finance_svg_icon("edit") %><% end %>
+            <%= button_to finance_category_path(category), method: :delete, class: "icon-button is-danger", "aria-label": "#{t("app.common.delete")}: #{category.name}", data: {confirm: t("categories.confirm_delete", name: category.name)} do %><%= finance_svg_icon("trash") %><% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

@@ -3,7 +3,7 @@
 require "net/http"
 
 # One Gemini generateContent request over stdlib HTTP. Failures raise Error with a
-# code that AiProviderStatus::MESSAGES turns into a user-facing message.
+# code that has a user-facing text under ai_assistant.errors.
 class AiGeminiClient
   class Error < StandardError
     attr_reader :code
@@ -33,17 +33,27 @@ class AiGeminiClient
     return JSON.parse(response.body) if response.code.to_i == 200
 
     raise Error.new(error_code(response), "Gemini HTTP #{response.code}: #{response.body.to_s.first(500)}")
-  rescue SocketError, IOError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError, JSON::ParserError => error
+  rescue Net::ReadTimeout, Net::WriteTimeout => error
+    raise Error.new(:timeout, error.class.name)
+  rescue SocketError, IOError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError => error
+    raise Error.new(:unreachable, error.class.name)
+  rescue JSON::ParserError => error
     raise Error.new(:unavailable, error.class.name)
   end
 
   def self.error_code(response)
     case response.code.to_i
-    when 400 then response.body.to_s.include?("API_KEY_INVALID") ? :unauthorized : :bad_request
+    when 400
+      case response.body.to_s
+      when /API_KEY_INVALID/ then :unauthorized
+      when /FAILED_PRECONDITION|failed_precondition/ then :forbidden # billing or region
+      else :bad_request
+      end
     when 401 then :unauthorized
     when 403 then :forbidden
     when 404 then :model_missing
     when 429 then :quota
+    when 504 then :timeout
     else :unavailable
     end
   end

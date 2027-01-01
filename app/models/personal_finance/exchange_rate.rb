@@ -19,7 +19,7 @@ module PersonalFinance
     end
 
     def different_currencies
-      errors.add(:quote_currency, "must differ from base currency") if base_currency == quote_currency
+      errors.add(:quote_currency, :same_currency) if base_currency == quote_currency
     end
   end
 end

@@ -2,7 +2,7 @@ module PersonalFinance
   class CategoriesController < ApplicationController
     before_action :set_category, only: %i[edit update destroy]
     def index
-      @categories = owned(Category).includes(:children).order(:kind, :sort_order, :name)
+      @categories = owned(Category).includes(:parent).order(:kind, :sort_order, :name)
     end
 
     def new
@@ -23,8 +23,11 @@ module PersonalFinance
     end
 
     def destroy
-      @category.destroy!
-      redirect_to finance_categories_path, notice: t("categories.flash.deleted", default: "Category deleted.")
+      if @category.destroy
+        redirect_to finance_categories_path, notice: t("categories.flash.deleted", default: "Category deleted.")
+      else
+        redirect_to finance_categories_path, alert: I18n.t("backend.personal_finance.categories.has_children")
+      end
     end
 
     private

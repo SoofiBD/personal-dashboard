@@ -1,0 +1,25 @@
+<%# locals: (section:) %>
+<nav class="nav" aria-label="<%= t("app.sidebar.nav_aria_label") %>">
+  <% nav_sections.each do |item| %>
+    <% active = section && section[:key] == item[:key] %>
+    <%= link_to item[:pages].first[1], class: ["nav-link", ("is-active" if active), ("nav-link-end" if item[:key] == :settings)], "aria-current": ("true" if active) do %>
+      <%= finance_svg_icon(item[:icon]) %>
+      <span><%= t("app.nav.#{item[:key]}") %></span>
+      <% if item[:key] == :overview && unread_notifications_count.positive? %>
+        <span class="nav-count"><%= unread_notifications_count %><span class="visually-hidden"> <%= t("app.nav.unread") %></span></span>
+      <% end %>
+    <% end %>
+  <% end %>
+</nav>
+
+<div class="nav-account">
+  <p class="nav-account-name"><%= current_panel_user.name %></p>
+  <%= form_with url: finance_theme_preference_path, method: :patch, class: "theme-form" do %>
+    <%= select_tag :theme_preference, options_for_select(%w[system dark light].map { |theme| [t("app.sidebar.theme_#{theme}"), theme] }, current_panel_user.theme_preference), id: nil, class: "form-control", data: {auto_submit: true}, "aria-label": t("app.sidebar.theme") %>
+    <noscript><button class="button button-sm"><%= t("app.common.save") %></button></noscript>
+  <% end %>
+  <%= language_switcher %>
+  <%= button_to session_path, method: :delete, class: "nav-logout" do %>
+    <%= finance_svg_icon("logout") %><span><%= t("app.sidebar.logout") %></span>
+  <% end %>
+</div>

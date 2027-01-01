@@ -1,0 +1,115 @@
+en:
+  ai_assistant:
+    title: Assistant
+    subtitle: Works with your finance, learning and document data. It asks for your approval before changing or deleting your records.
+    connected: The Gemini connection works.
+    user: You
+    assistant: Assistant
+    greeting: Hello. I can summarise your budget, look at recent transactions or record a new expense. What shall we do?
+    message_label: Your message
+    placeholder: "For example: I spent 250 TL on groceries today"
+    send: Send
+    clear_history: Clear history
+    recorded_but_failed: "These were saved:\n%{records}\n\nThe reply could not be completed: %{error} You do not need to send the same record again."
+    not_configured: The assistant is not connected yet. Add GEMINI_API_KEY to the environment file on the server and restart the app. Until then messages cannot be sent.
+    open_settings: Open assistant settings
+    prompts_label: Example questions
+    prompts:
+      budget:
+        label: Summarise my budget
+        text: How is my budget going this month?
+      recent:
+        label: Review recent transactions
+        text: Analyse my transactions from the last few days.
+      today:
+        label: What matters today?
+        text: Tell me what needs my attention in the dashboard today.
+      program:
+        label: Add a study plan
+        text: "Turn the study programme below into a learning plan with dates and prepare it for my approval:\n"
+    js:
+      user: You
+      assistant: Assistant
+      thinking: Preparing a reply…
+      needs_approval: Something is waiting for your approval.
+      offline: The message was not sent because the server cannot be reached. Check your connection and send it again.
+      server_error: The server gave an unexpected answer. Wait a moment and send it again.
+      signed_out: Your session has ended. Your message will be here after you sign in.
+      sign_in: Sign in
+      clear_confirm: Delete the whole conversation history?
+      cleared: The conversation history was cleared.
+    errors:
+      blank: Write a message first.
+      too_long: Messages can have up to 6000 characters. Shorten it and send it again.
+      throttled: You sent too many messages in a short time. Try again in 10 minutes.
+      signed_out: Your session has ended. Your message will be here after you sign in.
+      missing: The Gemini API key is not set on the server. Add GEMINI_API_KEY to the environment file and restart the app.
+      unauthorized: Google rejected the Gemini API key. Check the key in AI Studio and update the value on the server.
+      forbidden: Gemini is closed for this key or project. Check billing and access in AI Studio.
+      model_missing: The selected Gemini model was not found. Correct the model name in assistant settings, or leave it blank to use the default.
+      quota: The Gemini usage limit was reached. Try again in a few minutes; if it continues, check your quota in AI Studio.
+      bad_request: Gemini did not accept the request. Clear the history and try again; if it continues, change the model in assistant settings.
+      timeout: Gemini did not answer in time. Try again, or split the question into smaller parts.
+      unreachable: The server could not connect to Gemini. Check the server's internet connection and try again.
+      unavailable: Gemini cannot answer right now. Try again in a few minutes.
+      blocked: Gemini did not answer this request because of its safety rules. Write your message in different words.
+      empty: Gemini returned an empty reply. Try again or ask in a different way.
+      tool_loop: The question needed too many steps and was not completed. Ask something narrower, for example about one month or account.
+      internal: Something went wrong in the dashboard and no reply could be prepared. Try again; if it continues, check the server logs.
+    proposals:
+      update_learning_item: "Update study item: %{title}"
+      record_attempt: "Log a practice session: %{title}"
+      create_program: "Create learning plan: %{name} (%{size} items)"
+      remember: "Save to the assistant's memory: %{key}"
+      forget: "Remove from the assistant's memory: %{key}"
+      update_document: "Update PDF text: %{filename}"
+    actions:
+      title: Waiting for your approval
+      valid_until: "Valid until %{time}"
+      approve: Approve
+      reject: Reject
+      approved: The change was approved and applied.
+      rejected: The change was rejected.
+      not_pending: This change is no longer waiting for approval.
+      expired: The approval time for this change has passed. Ask the assistant to prepare it again.
+      forbidden: This account is not allowed to make changes.
+      record_gone: The record no longer exists. Ask the assistant to prepare the change again.
+      failed: The change could not be applied. Check the values and ask the assistant to prepare it again.
+      fields:
+        name: Name
+        title: Title
+        amount: Amount
+        note: Description
+        description: Description
+        occurred_on: Date
+        category_name: Category
+        account_name: Account
+        balance: Balance
+        billing_interval: Billing interval
+        renewal_on: Renewal date
+        total_amount: Total amount
+        remaining_amount: Remaining amount
+        monthly_payment: Monthly payment
+        remaining_installments: Installments left
+        next_payment_on: Next payment
+        interest_rate: Interest rate
+        status: Status
+        confidence: Confidence
+        outcome: Outcome
+        minutes: Minutes
+        reflection: Reflection
+        markdown_content: New Markdown text
+        custom_notes: Notes
+        key: Key
+        value: Value
+        category: Kind
+        items: Study items
+    settings:
+      title: Assistant settings
+      subtitle: The assistant uses Google Gemini. The key is kept only on the server.
+      status: Connection status
+      model: Gemini model
+      model_hint: "Leave it blank to use %{model}. This choice only affects your account."
+      save: Save
+      saved: The Gemini model was saved.
+      invalid_model: Model names can only contain letters, digits, dots, hyphens and underscores, for example gemini-3.6-flash.

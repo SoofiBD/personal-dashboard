@@ -7,6 +7,9 @@ class User < ApplicationRecord
   ROLES = %w[owner editor viewer].freeze
   LOCALES = %w[tr en].freeze
 
+  # The profile form only looks upper case; rates and sums compare the stored code.
+  normalizes :currency, with: ->(currency) { currency.strip.upcase }
+
   validates :name, presence: true, length: {maximum: 80}
   validates :currency, presence: true, length: {is: 3}
   validates :time_zone, presence: true
@@ -40,7 +43,7 @@ class User < ApplicationRecord
   end
 
   def self.dashboard_owner
-    order(:id).first_or_create! do |user|
+    where(role: "owner").order(:created_at, :id).first_or_create! do |user|
       user.name = ENV.fetch("DASHBOARD_OWNER_NAME", "Personal Dashboard")
       user.currency = ENV.fetch("DASHBOARD_CURRENCY", "TRY")
       user.time_zone = ENV.fetch("DASHBOARD_TIME_ZONE", "Europe/Istanbul")
@@ -49,7 +52,7 @@ class User < ApplicationRecord
   end
 
   def self.dashboard_owner_record
-    order(:id).first
+    where(role: "owner").order(:created_at, :id).first
   end
 
   def rotate_dashboard_password!(new_password)
@@ -128,8 +131,8 @@ class User < ApplicationRecord
   def password_security_requirements
     return if password.nil?
 
-    errors.add(:password, "must be at least 16 characters") if password.length < 16
-    errors.add(:password, "must not exceed 72 bytes") if password.bytesize > 72
-    errors.add(:password_confirmation, "does not match password") unless password == password_confirmation
+    errors.add(:password, :password_too_short) if password.length < 16
+    errors.add(:password, :password_too_long) if password.bytesize > 72
+    errors.add(:password_confirmation, :confirmation, attribute: self.class.human_attribute_name(:password)) unless password == password_confirmation
   end
 end

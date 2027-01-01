@@ -24,9 +24,22 @@ module PersonalFinance
       advance_date(last_generated_on)
     end
 
-    def can_generate_on?(date)
+    def can_generate_on?(date, count = generated_count)
       stopped_at.blank? && !is_paused? && (recurrence_end_date.blank? || date <= recurrence_end_date) &&
-        (recurrence_count.blank? || generated_count < recurrence_count)
+        (recurrence_count.blank? || count < recurrence_count)
+    end
+
+    # Dates inside the range that are not recorded as transactions yet.
+    def upcoming_occurrences(range)
+      dates = []
+      date = next_occurrence_on
+      count = generated_count
+      while date <= range.end && can_generate_on?(date, count)
+        dates << date if date >= range.begin
+        count += 1
+        date = advance_date(date)
+      end
+      dates
     end
 
     def stopped?
@@ -37,25 +50,32 @@ module PersonalFinance
       case recurrence_interval
       when "weekly" then date + 1.week
       when "biweekly" then date + 2.weeks
-      when "monthly" then date.advance(months: 1)
-      when "yearly" then date.advance(years: 1)
+      when "monthly" then months_later(date, 1, recurring_day(date))
+      when "yearly" then months_later(date, 12, recurring_day(date))
       end
     end
 
     private
 
+    # The start day comes back after a short month. Other dates keep their own day, because the
+    # interval may have been weekly before.
+    def recurring_day(date)
+      shortened = date == date.end_of_month && starts_on.day > date.day
+      shortened ? starts_on.day : date.day
+    end
+
     def end_date_is_not_before_start
       return unless starts_on && recurrence_end_date && recurrence_end_date < starts_on
-      errors.add(:recurrence_end_date, "must be on or after the start date")
+      errors.add(:recurrence_end_date, :before_start)
     end
 
     def owned_account
-      errors.add(:account, "is invalid") if account && account.user_id != user_id
+      errors.add(:account, :invalid) if account && account.user_id != user_id
     end
 
     def matching_category_kind
       return unless category
-      errors.add(:category, "is invalid") if category.user_id != user_id || category.kind != kind
+      errors.add(:category, :invalid) if category.user_id != user_id || category.kind != kind
     end
   end
 end

@@ -1,20 +1,17 @@
-<header class="page-header"><div><p class="eyebrow"><%= t("tags.eyebrow", default: "ESNEK GRUPLAMA") %></p><h1><%= t("tags.report", default: "Etiket Harcama Raporu") %></h1><p class="page-subtitle"><%= t("tags.report_subtitle", default: "Etiketlenmiş giderleri kategori sınırlarından bağımsız inceleyin.") %></p></div><%= link_to t("tags.manage", default: "Etiket Yönetimi"), finance_tags_path, class: "button button-secondary" %></header>
-<section class="panel report-filter-panel">
-  <%= form_with url: report_finance_tags_path, method: :get, class: "report-date-form" do %>
-    <div class="filter-field">
-      <%= label_tag :from, t("spending_report.from", default: "Başlangıç") %>
-      <%= date_field_tag :from, @from, class: "filter-input", max: @to %>
-    </div>
-    <div class="filter-field">
-      <%= label_tag :to, t("spending_report.to", default: "Bitiş") %>
-      <%= date_field_tag :to, @to, class: "filter-input", min: @from %>
-    </div>
-    <div class="filter-actions-col">
-      <span class="filter-actions-label" aria-hidden="true">&nbsp;</span>
-      <div class="filter-actions">
-        <%= submit_tag t("spending_report.apply", default: "Raporu Güncelle"), class: "button button-primary filter-submit-btn" %>
-      </div>
-    </div>
+<header class="page-header"><div><h1><%= t("tags.report") %></h1><p class="page-subtitle"><%= t("tags.report_subtitle") %></p></div><div class="page-actions"><%= link_to t("tags.back"), finance_tags_path, class: "button button-secondary" %></div></header>
+<section class="panel">
+  <%= form_with url: report_finance_tags_path, method: :get, class: "filter-bar" do %>
+    <div class="form-group"><%= label_tag :from, t("transactions.filters.from") %><%= date_field_tag :from, @from %></div>
+    <div class="form-group"><%= label_tag :to, t("transactions.filters.to") %><%= date_field_tag :to, @to %></div>
+    <%= submit_tag t("tags.show"), name: nil, class: "button button-primary" %>
   <% end %>
 </section>
-<section class="panel"><div class="panel-header"><div><h2><%= t("tags.report_totals", default: "Etikete Göre Giderler") %></h2><p><%= l(@from) %> – <%= l(@to) %></p></div></div><% if @tag_spending.any? %><div class="tag-report-list"><% @tag_spending.each do |tag| %><div class="tag-management-row"><span class="transaction-tag"><%= tag.name %></span><strong class="value-negative"><%= dashboard_currency tag.total_spending %></strong></div><% end %></div><% else %><div class="empty-state"><p><%= t("tags.report_empty", default: "Bu dönem için etiketlenmiş bir gider bulunmuyor.") %></p></div><% end %></section>
+<%= render "personal_finance/budgets/missing_rates" %>
+<section class="panel">
+  <div class="panel-header"><h2><%= t("tags.report_totals") %></h2><p><%= l(@from) %> – <%= l(@to) %></p></div>
+  <% if @tag_spending.any? %>
+    <ul class="list"><% @tag_spending.each do |tag| %><li class="list-row"><div class="list-main"><%= link_to tag.name, finance_transactions_path(tag_id: tag.id, kind: "expense", from: @from, to: @to), class: "list-title row-link" %></div><strong class="num"><%= dashboard_currency tag.total_spending %></strong></li><% end %></ul>
+  <% else %>
+    <div class="empty-state"><p><%= t("tags.report_empty") %></p><%= link_to t("transactions.add"), new_finance_transaction_path, class: "button button-secondary" %></div>
+  <% end %>
+</section>

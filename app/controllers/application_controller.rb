@@ -46,7 +46,7 @@ class ApplicationController < ActionController::Base
     else
       session.delete(:return_to)
     end
-    redirect_to new_session_path, alert: "Devam etmek için giriş yapın."
+    redirect_to new_session_path, alert: I18n.t("backend.sessions.sign_in_required")
   end
 
   def prevent_sensitive_caching

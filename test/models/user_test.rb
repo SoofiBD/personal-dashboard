@@ -14,8 +14,8 @@ class UserTest < ActiveSupport::TestCase
     user.password_confirmation = "different"
 
     assert_not user.valid?
-    assert user.errors.added?(:password, "must be at least 16 characters")
-    assert user.errors.added?(:password_confirmation, "does not match password")
+    assert user.errors.of_kind?(:password, :password_too_short)
+    assert user.errors.of_kind?(:password_confirmation, :confirmation)
   end
 
   test "provisioned owner authenticates only with the configured password" do
@@ -32,11 +32,15 @@ class UserTest < ActiveSupport::TestCase
     assert_not user.authenticate("incorrect-password")
   end
 
-  test "dashboard owner lookup uses the same deterministic order for login and provisioning" do
-    later_id = "ffffffff-ffff-4fff-8fff-ffffffffffff"
-    earlier_id = "00000000-0000-4000-8000-000000000001"
-    User.create!(id: later_id, name: "Created first", currency: "TRY", time_zone: "Europe/Istanbul", created_at: 1.day.ago)
-    expected = User.create!(id: earlier_id, name: "Created later", currency: "TRY", time_zone: "Europe/Istanbul", created_at: Time.current)
+  test "stores the currency in upper case" do
+    assert_equal "USD", User.new(currency: " usd ").currency
+  end
+
+  test "dashboard owner is the oldest owner whatever the ids are" do
+    attributes = {currency: "TRY", time_zone: "Europe/Istanbul"}
+    User.create!(attributes.merge(id: "00000000-0000-4000-8000-000000000001", name: "Editor", role: "editor", email: "first@example.test", created_at: 2.days.ago))
+    expected = User.create!(attributes.merge(id: "ffffffff-ffff-4fff-8fff-ffffffffffff", name: "Owner", created_at: 1.day.ago))
+    User.create!(attributes.merge(id: "00000000-0000-4000-8000-000000000002", name: "Later owner"))
 
     assert_equal expected, User.dashboard_owner
     assert_equal expected, User.dashboard_owner_record

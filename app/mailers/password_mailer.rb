@@ -5,6 +5,8 @@ class PasswordMailer < ApplicationMailer
 
   def reset(user, token)
     @reset_url = edit_password_url(token: token, host: ENV.fetch("DASHBOARD_DOMAIN"), protocol: "https")
-    mail(to: user.email, from: ENV.fetch("SMTP_FROM"), subject: "Personal Dashboard parola sıfırlama")
+    I18n.with_locale(user.locale) do
+      mail(to: user.email, from: ENV.fetch("SMTP_FROM"), subject: t("password_mailer.reset.subject"))
+    end
   end
 end

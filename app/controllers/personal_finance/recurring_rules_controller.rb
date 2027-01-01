@@ -41,7 +41,7 @@ module PersonalFinance
     end
 
     def rule_params
-      params.require(:recurring_rule).permit(:recurrence_interval, :recurrence_end_date, :recurrence_count)
+      params.require(:recurring_rule).permit(:amount, :note, :recurrence_interval, :recurrence_end_date, :recurrence_count)
     end
   end
 end

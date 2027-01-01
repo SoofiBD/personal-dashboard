@@ -39,4 +39,24 @@ class PersonalFinance::PdfDocumentConversionJobTest < ActiveJob::TestCase
     assert_equal "inline", client.arguments[:annotation_mode]
     assert_equal "%PDF-test", client.arguments[:pdf_data]
   end
+
+  test "every failure ends processing with a translatable code" do
+    bad_image = {markdown_content: "# A", processing_stats: {}, assets: [{"filename" => "a.png"}]}
+    bad_record = {markdown_content: "# A", processing_stats: {}, assets: [{"filename" => "../a.png", "content_type" => "image/png", "data_base64" => "bmV3", "width" => 1, "height" => 1, "page" => 1}]}
+    {
+      "no_text" => ->(**) { raise PdfConversionClient::Error.new(:no_text) },
+      "internal" => ->(**) { bad_image },
+      "internal " => ->(**) { bad_record },
+      "internal  " => ->(**) { raise "unexpected" }
+    }.each do |code, convert|
+      @conversion.update!(status: "processing", error_message: nil)
+      client = Object.new
+      client.define_singleton_method(:convert, &convert)
+      PdfConversionClient.stub(:new, client) do
+        assert_raises(StandardError) { PersonalFinance::PdfDocumentConversionJob.perform_now(@conversion.id, "both") }
+      end
+      assert_equal ["failed", code.strip], @conversion.reload.then { |c| [c.status, c.error_message] }
+      assert I18n.exists?("document_conversions.errors.#{code.strip}", :tr) && I18n.exists?("document_conversions.errors.#{code.strip}", :en)
+    end
+  end
 end

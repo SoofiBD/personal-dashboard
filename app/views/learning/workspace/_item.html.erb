@@ -1,0 +1,15 @@
+<%# locals: (item:) %>
+<li class="list-row">
+  <div class="list-main">
+    <%= link_to item.display_title, learning_item_path(item), class: "list-title" %>
+    <div class="list-meta">
+      <span><%= t("learning.tracks.#{item.track}") %></span>
+      <span><%= t("learning.kinds.#{item.kind}") %></span>
+      <span><%= item.estimated_minutes %> <%= t("learning.minute") %></span>
+      <% if item.confidence.positive? %><span><%= t("learning.confidence_short", value: item.confidence) %></span><% end %>
+      <% if item.review_on && item.status != "completed" %><span><%= t("learning.review_short", date: l(item.review_on)) %></span><% end %>
+      <% if item.target_on && item.status != "completed" %><span><%= t("learning.target_short", date: l(item.target_on)) %></span><% end %>
+    </div>
+  </div>
+  <span class="badge-pill <%= {"completed" => "is-good", "review" => "is-warning"}[item.status] %>"><%= t("learning.statuses.#{item.status}") %></span>
+</li>

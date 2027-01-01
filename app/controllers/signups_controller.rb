@@ -4,22 +4,18 @@ class SignupsController < ApplicationController
   before_action :ensure_signup_allowed, only: %i[new create]
 
   def new
-    @user = User.new(
-      currency: "TRY",
-      time_zone: "Europe/Istanbul",
-      locale: I18n.locale.to_s,
-      role: "owner"
-    )
+    @user = User.new
   end
 
   def create
-    @user = User.new(signup_params)
+    @user = User.new({locale: I18n.locale.to_s}.merge(signup_params))
     @user.role = "owner"
 
-    if @user.save
+    if @user.password.present? && @user.save
       audit_security_event("signup_succeeded", user_id: @user.id)
-      redirect_to new_session_path, notice: I18n.t("backend.signups.created")
+      redirect_to new_session_path, notice: t("signups.created")
     else
+      @user.errors.add(:password, :blank) if @user.password.blank?
       render :new, status: :unprocessable_content
     end
   end
@@ -29,7 +25,7 @@ class SignupsController < ApplicationController
   def ensure_signup_allowed
     return if User.count.zero?
 
-    redirect_to new_session_path, alert: I18n.t("backend.signups.not_allowed")
+    redirect_to new_session_path, alert: t("signups.not_allowed")
   end
 
   def signup_params

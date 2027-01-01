@@ -7,17 +7,6 @@ class AiProviderStatus
     end
   end
 
-  MESSAGES = {
-    ok: "Gemini bağlantısı çalışıyor.",
-    missing: "Gemini API anahtarı sunucuda yapılandırılmamış.",
-    unauthorized: "Gemini API anahtarı Google tarafından reddedildi. AI Studio'da anahtarı kontrol edin.",
-    forbidden: "Gemini erişimi bu anahtar veya proje için kapalı. AI Studio'daki izinleri kontrol edin.",
-    model_missing: "Seçilen Gemini modeli bulunamadı. Sağlayıcı ve model ayarını kontrol edin.",
-    quota: "Gemini kullanım sınırına ulaşıldı. Google AI Studio'da kotayı kontrol edin.",
-    bad_request: "Gemini isteği reddetti. Model ayarını kontrol edip tekrar deneyin.",
-    unavailable: "Gemini bağlantısı şu anda doğrulanamadı. Biraz sonra tekrar deneyin."
-  }.freeze
-
   def self.check(model:)
     AiGeminiClient.generate(
       model: model,
@@ -31,7 +20,7 @@ class AiProviderStatus
   end
 
   def self.result(code)
-    Result.new(code: code, message: MESSAGES.fetch(code))
+    Result.new(code: code, message: (code == :ok) ? I18n.t("ai_assistant.connected") : I18n.t(code, scope: "ai_assistant.errors"))
   end
   private_class_method :result
 end

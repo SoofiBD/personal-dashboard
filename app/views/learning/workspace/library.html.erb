@@ -1,3 +1,51 @@
-<div class="learning-shell"><%= render "header" %><p><%= t("learning.source_hint") %></p><%= form_with url: learning_library_path, method: :get, class: "learning-filters" do |f| %><div><%= f.label :q, t("learning.search") %><%= f.search_field :q, value: params[:q] %></div><%= f.submit t("learning.search"), class: "btn btn-secondary" %><% end %>
-<h2><%= t("learning.questions") %> (<%= @questions.size %>)</h2><section class="learning-grid"><% @questions.each do |q| %><article class="learning-panel"><div class="learning-meta"><span><%= q['topic'] %></span><span><%= t("learning.difficulties.#{q['difficulty'].downcase}") %></span></div><h3><%= q['title'] %></h3><p><%= q['duration'] %> <%= t("learning.minute") %></p><% if @added.include?("question:#{q['slug']}") %><span><%= t("learning.added") %></span><% else %><%= button_to t("learning.add"), learning_items_path, params: {question: q['slug']}, class: "btn btn-secondary" %><% end %></article><% end %></section>
-<h2><%= t("learning.resources") %> (<%= @resources.size %>)</h2><section class="learning-grid"><% @resources.each do |r| %><article class="learning-panel"><h3><%= link_to r['title'], learning_resource_path(r['id']) %></h3><span><%= t("learning.original") %></span></article><% end %></section><% if @resources.empty? && @questions.empty? %><p><%= t("learning.no_results") %></p><% end %><p>Tech Interview Handbook · Yangshun Tay · MIT</p></div>
+<header class="page-header">
+  <div>
+    <h1><%= t("learning.library") %></h1>
+    <p class="page-subtitle"><%= t("learning.library_hint") %></p>
+  </div>
+  <div class="page-actions"><%= link_to t("learning.back"), learning_root_path, class: "button button-ghost" %></div>
+</header>
+
+<%= form_with url: learning_library_path, method: :get, class: "panel library-search", role: "search" do |f| %>
+  <div class="form-group"><%= f.label :q, t("learning.search") %><%= f.search_field :q, value: params[:q] %></div>
+  <%= f.button t("learning.search"), name: nil, class: "button button-secondary" %>
+<% end %>
+
+<% if @resources.empty? && @questions.empty? %>
+  <section class="panel"><div class="empty-state"><p><%= t("learning.no_results") %></p><%= link_to t("learning.reset"), learning_library_path, class: "button button-secondary" %></div></section>
+<% end %>
+
+<% if @questions.any? %>
+  <section class="panel" aria-labelledby="library-questions-title">
+    <div class="panel-header"><h2 id="library-questions-title"><%= t("learning.questions") %></h2><p><%= @questions.size %></p></div>
+    <ul class="list">
+      <% @questions.each do |question| %>
+        <li class="list-row">
+          <div class="list-main">
+            <span class="list-title" lang="en"><%= question["title"] %></span>
+            <div class="list-meta">
+              <span lang="en"><%= question["topic"] %></span>
+              <span><%= t("learning.difficulties.#{question["difficulty"].downcase}") %></span>
+              <span><%= question["duration"] %> <%= t("learning.minute") %></span>
+            </div>
+          </div>
+          <% if @added.include?("question:#{question["slug"]}") %>
+            <span class="badge-pill is-good"><%= t("learning.added") %></span>
+          <% else %>
+            <%= button_to t("learning.add"), learning_items_path, params: {question: question["slug"]}, class: "button button-secondary button-sm", aria: {label: "#{t("learning.add")}: #{question["title"]}"} %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
+<% if @resources.any? %>
+  <section class="panel" aria-labelledby="library-resources-title">
+    <div class="panel-header"><h2 id="library-resources-title"><%= t("learning.resources") %></h2><p><%= @resources.size %></p></div>
+    <ul class="library-resources" lang="en">
+      <% @resources.each do |resource| %><li><%= link_to resource["title"], learning_resource_path(resource["id"]) %></li><% end %>
+    </ul>
+    <p class="field-hint" lang="en">Tech Interview Handbook · Yangshun Tay · MIT</p>
+  </section>
+<% end %>

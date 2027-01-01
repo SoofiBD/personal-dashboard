@@ -1,3 +1,13 @@
-<header class="page-header"><div><p class="eyebrow"><%= t("import.summary_eyebrow") %></p><h1><%= t("import.summary_title") %></h1><p class="page-subtitle"><%= t("import.summary_subtitle") %></p></div></header>
-<section class="panel import-summary"><div><strong><%= @transaction_import.created_count %></strong><span><%= t("import.created") %></span></div><div><strong><%= @transaction_import.skipped_count %></strong><span><%= t("import.skipped_duplicates") %></span></div><div><strong><%= @transaction_import.error_count %></strong><span><%= t("import.errors") %></span></div></section>
-<div class="form-actions"><%= link_to t("import.back_to_transactions"), finance_transactions_path, class: "button button-primary" %><%= link_to t("import.import_another"), import_finance_transactions_path, class: "button button-secondary" %></div>
+<% failed = @transaction_import.preview_rows.select { |row| row["status"] == "error" } %>
+<header class="page-header">
+  <div><h1><%= t("import.done_title") %></h1><p class="page-subtitle"><%= t("import.done", count: @transaction_import.created_count, account: @transaction_import.account.name) %></p></div>
+  <div class="page-actions"><%= link_to t("import.import_another"), import_finance_transactions_path, class: "button button-secondary" %><%= link_to t("import.see_transactions"), finance_transactions_path(account_id: @transaction_import.financial_account_id), class: "button button-primary" %></div>
+</header>
+<section class="panel stat-row import-counts">
+  <div class="stat"><span class="stat-label"><%= t("import.created") %></span><strong class="stat-value"><%= @transaction_import.created_count %></strong></div>
+  <div class="stat"><span class="stat-label"><%= t("import.duplicates") %></span><strong class="stat-value"><%= @transaction_import.skipped_count %></strong></div>
+  <div class="stat"><span class="stat-label"><%= t("import.failed") %></span><strong class="stat-value <%= "value-negative" if @transaction_import.error_count.positive? %>"><%= @transaction_import.error_count %></strong></div>
+</section>
+<% if failed.any? %>
+  <section class="panel"><div class="panel-header"><h2><%= t("import.failed") %></h2><p><%= t("import.failed_hint") %></p></div><%= render "import_rows", rows: failed, account: @transaction_import.account %></section>
+<% end %>

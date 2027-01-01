@@ -18,7 +18,8 @@ Rails.application.configure do
     policy.form_action :self
     policy.frame_src :none
     policy.manifest_src :self
-    policy.upgrade_insecure_requests true
+    # Safari upgrades http://localhost too, which breaks every asset in development.
+    policy.upgrade_insecure_requests Rails.env.production?
   end
 
   config.content_security_policy_nonce_generator = ->(request) { request.session[:csp_nonce] ||= SecureRandom.base64(32) }

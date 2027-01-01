@@ -9,7 +9,7 @@ class PersonalFinance::TransactionTest < ActiveSupport::TestCase
     transaction = PersonalFinance::Transaction.new(user: owner, account: account, kind: :expense, amount: 100, occurred_on: Date.current)
 
     assert_not transaction.valid?
-    assert_includes transaction.errors[:account], "is invalid"
+    assert transaction.errors.of_kind?(:account, :invalid)
   end
 
   test "requires a category with the same transaction kind" do
@@ -20,7 +20,7 @@ class PersonalFinance::TransactionTest < ActiveSupport::TestCase
     transaction = PersonalFinance::Transaction.new(user: owner, account: account, category: income_category, kind: :expense, amount: 100, occurred_on: Date.current)
 
     assert_not transaction.valid?
-    assert_includes transaction.errors[:category], "is invalid"
+    assert transaction.errors.of_kind?(:category, :invalid)
   end
 
   test "search_notes scope returns matches case-insensitively" do

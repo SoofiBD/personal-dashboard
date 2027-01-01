@@ -1,11 +1,11 @@
 {
-  "name": "Personal Finance",
-  "short_name": "Finance",
+  "name": "Kişisel Panel",
+  "short_name": "Panel",
   "description": "Kişisel finans ve bütçe yönetimi",
   "start_url": "/finance",
   "display": "standalone",
-  "background_color": "#080C14",
-  "theme_color": "#0F172A",
+  "background_color": "#EAF0F1",
+  "theme_color": "#0B5563",
   "icons": [
     { "src": "/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

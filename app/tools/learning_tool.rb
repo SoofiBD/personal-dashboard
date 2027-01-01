@@ -62,19 +62,19 @@ class LearningTool < AiTool
     payload = {id: item.id, status: status, confidence: confidence}.compact
     return {error: "No change supplied"} if payload.except(:id).empty?
 
-    propose("learning.update_item", payload, "Eğitim kaydını güncelle: #{item.title}")
+    propose("learning.update_item", payload, I18n.t("ai_assistant.proposals.update_learning_item", title: item.display_title))
   end
 
   def record_attempt(item_id:, outcome:, minutes:, confidence:, reflection: nil)
     item = user.learning_items.find_by(id: item_id)
     return {error: "Item not found"} unless item
 
-    propose("learning.record_attempt", {item_id: item.id, outcome: outcome, minutes: minutes, confidence: confidence, reflection: reflection}.compact, "Çalışma kaydı ekle: #{item.title}")
+    propose("learning.record_attempt", {item_id: item.id, outcome: outcome, minutes: minutes, confidence: confidence, reflection: reflection}.compact, I18n.t("ai_assistant.proposals.record_attempt", title: item.display_title))
   end
 
   def create_program(plan_json:)
     plan = validate_program!(JSON.parse(plan_json))
-    propose("learning.create_program", plan, "Eğitim planı oluştur: #{plan.fetch("name")} (#{plan.fetch("items").size} kayıt)")
+    propose("learning.create_program", plan, I18n.t("ai_assistant.proposals.create_program", name: plan.fetch("name"), size: plan.fetch("items").size))
   rescue JSON::ParserError
     {error: "Eğitim planı geçerli JSON olmalıdır."}
   rescue ArgumentError, KeyError, TypeError => e
@@ -89,7 +89,8 @@ class LearningTool < AiTool
 
   def apply_record_attempt(payload)
     item = user.learning_items.find(payload.fetch("item_id"))
-    attempt = item.attempts.create!(payload.slice("outcome", "minutes", "confidence", "reflection").compact_blank.merge(user: user))
+    attempt = item.attempts.build(payload.slice("outcome", "minutes", "confidence", "reflection").compact_blank.merge(user: user))
+    Learning::Practice.record!(attempt)
     {record_type: "learning_attempt", record_id: attempt.id}
   end
 

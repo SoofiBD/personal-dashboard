@@ -15,10 +15,11 @@ class UsersController < ApplicationController
   def create
     @user = User.new(user_params)
     @user.role = role_param || "editor"
-    if @user.save
+    if @user.password.present? && @user.save
       audit_security_event("user_created", target_user_id: @user.id, role: @user.role)
       redirect_to users_path, notice: I18n.t("backend.users.created")
     else
+      @user.errors.add(:password, :blank) if @user.password.blank?
       render :new, status: :unprocessable_content
     end
   end
@@ -61,6 +62,10 @@ class UsersController < ApplicationController
   def update_user
     @user.assign_attributes(user_params)
     @user.role = role_param if role_param
-    @user.save
+    @user.authentication_version += 1 if @user.password_digest_changed? # signs out every open session
+    return false unless @user.save
+
+    session[:authentication_version] = @user.authentication_version if @user == current_user
+    true
   end
 end

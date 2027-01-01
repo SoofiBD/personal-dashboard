@@ -15,7 +15,7 @@ module PersonalFinance
     private
 
     def owned_account
-      errors.add(:account, "is invalid") if account && account.user_id != user_id
+      errors.add(:account, :invalid) if account && account.user_id != user_id
     end
   end
 end

@@ -1,33 +1,38 @@
-<%= form_with model: @purchase_plan, scope: :purchase_plan, url: @purchase_plan.persisted? ? finance_purchase_plan_path(@purchase_plan) : finance_purchase_plans_path do |form| %>
+<% currency = current_panel_user.currency %>
+<% goals = current_panel_user.finance_savings_goals.order(:name) %>
+<%= form_with model: @purchase_plan, scope: :purchase_plan, url: @purchase_plan.persisted? ? finance_purchase_plan_path(@purchase_plan) : finance_purchase_plans_path, class: "form-panel" do |form| %>
   <%= render "personal_finance/shared/errors", record: @purchase_plan %>
-
   <div class="form-group">
-    <%= form.label :name, t("purchase_plans.name", default: "Satın Alma Adı") %>
-    <%= form.text_field :name, maxlength: 100, placeholder: t("purchase_plans.name_placeholder", default: "Örn: Yeni Bilgisayar, Ev Eşyası, Tatil Paketi"), required: true %>
+    <%= form.label :name, t("purchase_plans.name") %>
+    <%= form.text_field :name, maxlength: 100, placeholder: t("purchase_plans.name_placeholder"), required: true %>
   </div>
-
+  <div class="form-grid">
+    <div class="form-group">
+      <%= form.label :price, t("purchase_plans.price", currency: currency) %>
+      <%= form.number_field :price, value: amount_input_value(@purchase_plan.price), step: 0.01, min: 0.01, inputmode: "decimal", required: true %>
+    </div>
+    <div class="form-group">
+      <%= form.label :down_payment, t("purchase_plans.down_payment", currency: currency) %>
+      <%= form.number_field :down_payment, value: amount_input_value(@purchase_plan.down_payment), step: 0.01, min: 0, inputmode: "decimal", required: true, "aria-describedby": "down-payment-hint" %>
+      <small id="down-payment-hint"><%= t("purchase_plans.down_payment_hint") %></small>
+    </div>
+    <div class="form-group">
+      <%= form.label :planned_on, t("purchase_plans.planned_on") %>
+      <%= form.date_field :planned_on %>
+    </div>
+    <% if goals.any? %>
+      <div class="form-group">
+        <%= form.label :savings_goal_id, t("purchase_plans.savings_goal") %>
+        <%= form.collection_select :savings_goal_id, goals, :id, :name, {include_blank: t("purchase_plans.no_savings_goal")} %>
+      </div>
+    <% end %>
+  </div>
   <div class="form-group">
-    <%= form.label :price, t("purchase_plans.price", default: "Toplam Fiyat") %>
-    <%= form.number_field :price, step: 0.01, min: 0.01, placeholder: "0.00", required: true %>
+    <%= form.label :notes, t("purchase_plans.notes") %>
+    <%= form.text_area :notes, rows: 3 %>
   </div>
-
-  <div class="form-group">
-    <%= form.label :down_payment, t("purchase_plans.down_payment", default: "Peşinat Tutarı") %>
-    <%= form.number_field :down_payment, step: 0.01, min: 0, placeholder: "0.00" %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :monthly_cost, t("purchase_plans.monthly_cost", default: "Aylık Taksit / Ödeme Tutarı") %>
-    <%= form.number_field :monthly_cost, step: 0.01, min: 0, placeholder: "0.00" %>
-  </div>
-
-  <div class="form-group">
-    <%= form.label :planned_on, t("purchase_plans.planned_on", default: "Hedeflenen Satın Alma Tarihi") %>
-    <%= form.date_field :planned_on %>
-  </div>
-
   <div class="form-actions">
-    <%= form.submit @purchase_plan.persisted? ? t("purchase_plans.update", default: "Planı Güncelle") : t("purchase_plans.save", default: "Planı Değerlendir ve Kaydet"), class: "button button-primary" %>
-    <%= link_to t("app.common.cancel", default: "İptal"), finance_purchase_plans_path, class: "button button-secondary" %>
+    <%= form.submit t("purchase_plans.#{@purchase_plan.persisted? ? "update" : "save"}"), class: "button button-primary" %>
+    <%= link_to t("app.common.cancel"), @purchase_plan.persisted? ? finance_purchase_plan_path(@purchase_plan) : finance_purchase_plans_path, class: "button button-ghost" %>
   </div>
 <% end %>

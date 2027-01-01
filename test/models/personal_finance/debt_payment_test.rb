@@ -36,6 +36,30 @@ class PersonalFinance::DebtPaymentTest < ActiveSupport::TestCase
     assert_not debt.active?
   end
 
+  test "keeps the payment day after a short month" do
+    debt = create_debt(remaining_amount: 100)
+    debt.update!(next_payment_on: Date.new(2026, 1, 31))
+    dates = 2.times.map { debt.payments.create!(amount: 10, paid_on: Date.current) && debt.reload.next_payment_on }
+
+    assert_equal [Date.new(2026, 2, 28), Date.new(2026, 3, 31)], dates
+    debt.update!(remaining_installments: 2)
+    assert_equal Date.new(2026, 4, 30), debt.payoff_date
+
+    debt.update!(next_payment_on: Date.new(2026, 4, 15))
+    debt.payments.create!(amount: 10, paid_on: Date.current)
+    assert_equal Date.new(2026, 5, 15), debt.reload.next_payment_on
+  end
+
+  test "instalments follow the balance" do
+    partly_paid = create_debt(remaining_amount: 100, remaining_installments: 1)
+    partly_paid.payments.create!(amount: 40, paid_on: Date.current)
+    assert_equal 1, partly_paid.reload.remaining_installments, "money is still owed"
+
+    paid_early = create_debt(remaining_amount: 100, remaining_installments: 3)
+    paid_early.payments.create!(amount: 100, paid_on: Date.current)
+    assert_equal [0, false], [paid_early.reload.remaining_installments, paid_early.active?]
+  end
+
   private
 
   def create_debt(remaining_amount:, remaining_installments: 3)

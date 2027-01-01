@@ -1,11 +1,3 @@
-<header class="page-header">
-  <div>
-    <p class="eyebrow"><%= t("accounts.eyebrow", default: "FİNANSAL TEMELLER") %></p>
-    <h1><%= t("accounts.edit_title", default: "Hesabı Düzenle") %></h1>
-    <p class="page-subtitle"><%= t("accounts.edit_subtitle", default: "Hesap adını veya başlangıç bakiyesini güncelleyin.") %></p>
-  </div>
-</header>
-
-<section class="panel form-panel">
-  <%= render "form" %>
-</section>
+<header class="page-header"><h1><%= t("accounts.edit_title") %></h1></header>
+<section class="form-panel"><%= render "form" %></section>
+<%= button_to t("accounts.delete"), finance_account_path(@account), method: :delete, class: "button button-danger", data: {confirm: t("accounts.confirm_delete")} %>
